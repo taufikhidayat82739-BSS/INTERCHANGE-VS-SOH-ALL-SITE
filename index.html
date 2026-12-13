@@ -1,0 +1,2135 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MINING OPS - Material Interchange & SOH Dashboard</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SheetJS for reading Excel/CSV files directly in browser -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- Chart.js for Mining Analytics Visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome & Google Fonts (Inter + JetBrains Mono) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: { 400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb' },
+                        mining: {
+                            950: '#090d16',
+                            900: '#0f172a',
+                            800: '#1e293b',
+                            700: '#334155',
+                            amber: '#f59e0b',
+                            amberHover: '#d97706',
+                            cyan: '#06b6d4',
+                            emerald: '#10b981'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar for Industrial Look */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #f59e0b; 
+        }
+        .mining-grid-bg {
+            background-image: radial-gradient(rgba(245, 158, 11, 0.08) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        @keyframes splashIn {
+            0% { opacity: 0; transform: scale(0.85); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        .animate-splash {
+            animation: splashIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        /* Light Mode (Mode Siang) Industrial Theme Overrides */
+        html.light body {
+            background-color: #f1f5f9 !important;
+            color: #0f172a !important;
+            background-image: radial-gradient(rgba(15, 23, 42, 0.07) 1px, transparent 1px) !important;
+        }
+        html.light header,
+        html.light footer {
+            background-color: rgba(255, 255, 255, 0.94) !important;
+            border-color: #cbd5e1 !important;
+        }
+        html.light .bg-mining-900,
+        html.light .bg-mining-900\/90,
+        html.light .bg-mining-900\/60,
+        html.light .bg-mining-900\/50 {
+            background-color: #ffffff !important;
+            border-color: #cbd5e1 !important;
+            box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.07) !important;
+        }
+        html.light .bg-mining-950,
+        html.light .bg-mining-950\/95,
+        html.light .bg-mining-950\/90,
+        html.light .bg-mining-950\/80,
+        html.light .bg-mining-950\/70,
+        html.light .bg-mining-950\/60,
+        html.light .bg-mining-950\/50,
+        html.light .bg-mining-950\/40 {
+            background-color: #f8fafc !important;
+            border-color: #cbd5e1 !important;
+        }
+        html.light .bg-mining-800,
+        html.light .bg-slate-800,
+        html.light .bg-slate-800\/90 {
+            background-color: #e2e8f0 !important;
+            border-color: #cbd5e1 !important;
+            color: #1e293b !important;
+        }
+        html.light .from-mining-900.via-mining-800.to-mining-900 {
+            background-image: linear-gradient(to right, #ffffff, #f8fafc, #ffffff) !important;
+            border-color: #cbd5e1 !important;
+        }
+        html.light .text-white {
+            color: #0f172a !important;
+        }
+        html.light .text-slate-100,
+        html.light .text-slate-200 {
+            color: #1e293b !important;
+        }
+        html.light .text-slate-300 {
+            color: #334155 !important;
+        }
+        html.light .text-slate-400,
+        html.light .text-slate-500 {
+            color: #475569 !important;
+        }
+        html.light .border-slate-800,
+        html.light .border-slate-800\/80,
+        html.light .border-slate-800\/70,
+        html.light .border-slate-800\/60,
+        html.light .border-slate-700,
+        html.light .border-slate-700\/90,
+        html.light .border-slate-700\/80 {
+            border-color: #cbd5e1 !important;
+        }
+        html.light .divide-slate-800\/70 > :not([hidden]) ~ :not([hidden]),
+        html.light .divide-slate-800\/60 > :not([hidden]) ~ :not([hidden]) {
+            border-color: #e2e8f0 !important;
+        }
+        html.light .text-amber-400,
+        html.light .text-amber-300 {
+            color: #b45309 !important;
+        }
+        html.light .text-emerald-400,
+        html.light .text-emerald-300,
+        html.light .text-emerald-300\/90 {
+            color: #047857 !important;
+        }
+        html.light .text-cyan-400,
+        html.light .text-cyan-300 {
+            color: #0e7490 !important;
+        }
+        html.light .text-purple-400,
+        html.light .text-purple-300 {
+            color: #6d28d9 !important;
+        }
+        html.light .text-sky-400,
+        html.light .text-sky-300 {
+            color: #0369a1 !important;
+        }
+        html.light #sapSelectionBarForm {
+            background-color: #e2e8f0 !important;
+            border-color: #94a3b8 !important;
+        }
+        html.light #materialInput,
+        html.light #materialToInput {
+            background-color: #ffffff !important;
+            border-color: #94a3b8 !important;
+            color: #0f172a !important;
+        }
+        html.light #materialInput::placeholder,
+        html.light #materialToInput::placeholder {
+            color: #64748b !important;
+        }
+        html.light #btnToggleMultipleSelection {
+            background-color: #f1f5f9 !important;
+            border-color: #0284c7 !important;
+            color: #0284c7 !important;
+        }
+        html.light #sapGridRowsContainer {
+            background-color: #ffffff !important;
+        }
+        html.light .sap-cell-input {
+            color: #0f172a !important;
+        }
+        html.light .sap-cell-input:focus {
+            background-color: #e0f2fe !important;
+        }
+        html.light #sap-row-0 > div:first-child,
+        html.light [id^="sap-row-"] > div:first-child,
+        html.light [id^="sap-row-"] > div:last-child {
+            background-color: #f1f5f9 !important;
+        }
+        html.light [id^="sap-status-"] {
+            background-color: #ffffff !important;
+            border-color: #94a3b8 !important;
+            color: #047857 !important;
+        }
+        html.light [id^="sap-clip-"] {
+            background-color: #ffffff !important;
+            border-color: #0284c7 !important;
+            color: #0284c7 !important;
+        }
+        html.light tr:hover {
+            background-color: #f1f5f9 !important;
+        }
+        html.light ::-webkit-scrollbar-track {
+            background: #e2e8f0;
+        }
+        html.light ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-mining-950 text-slate-100 font-sans mining-grid-bg min-h-screen flex flex-col">
+
+    <!-- ========================================== -->
+    <!-- STRUKTUR HTML LOADING SCREEN               -->
+    <!-- ========================================== -->
+    <div id="global-loader" class="fixed inset-0 bg-slate-50 dark:bg-slate-900 z-[999] flex flex-col items-center justify-center transition-opacity duration-500 overflow-hidden">
+        <div class="flex flex-col items-center relative z-10 w-full max-w-sm px-4">
+            
+            <!-- Area Lingkaran & Logo -->
+            <div class="relative flex items-center justify-center mb-8 w-40 h-40 md:w-48 md:h-48">
+                <!-- Ring Spinner 1 (Searah jarum jam) -->
+                <div class="absolute inset-[-15%] rounded-full border-[3px] border-slate-200/40 dark:border-slate-700/40 border-t-brand-500 dark:border-t-brand-400 animate-spin pointer-events-none"></div>
+                <!-- Ring Spinner 2 (Berlawanan arah jarum jam) -->
+                <div class="absolute inset-[-5%] rounded-full border-[3px] border-slate-200/40 dark:border-slate-700/40 border-b-cyan-500 dark:border-b-cyan-400 animate-[spin_2s_linear_infinite_reverse] pointer-events-none"></div>
+                
+                <!-- Lingkaran Tengah & Logo -->
+                <div class="bg-white dark:bg-slate-800 rounded-full shadow-lg z-30 flex items-center justify-center border border-slate-100 dark:border-slate-700 p-6 animate-splash w-full h-full relative">
+                    <img id="dashboardLogoLoader" src="https://drive.google.com/thumbnail?id=1bZayT6Ch4QrcMqjZTC4jkHkB_uVHDoa4&sz=w800" alt="Logo Perusahaan" class="w-full max-w-[120px] md:max-w-[150px] object-contain drop-shadow-sm transition-transform duration-500 hover:scale-105" onerror="this.onerror=null; this.src='https://placehold.co/120x40/f8fafc/94a3b8?text=MINING+OPS';"/>
+                </div>
+            </div>
+            
+            <!-- Area Teks, Persentase & Timer -->
+            <div class="flex items-center gap-2">
+                <span id="loader-status-text" class="text-xs md:text-sm font-semibold tracking-widest text-slate-400 dark:text-slate-500 uppercase drop-shadow-sm">Menyiapkan Tampilan...</span>
+                <span id="loader-progress-text" class="text-xs md:text-sm font-bold tracking-widest text-brand-600 dark:text-brand-400">0%</span>
+                <span id="loader-timer" class="text-[10px] md:text-xs font-mono font-bold text-slate-400 dark:text-slate-500 bg-slate-200 dark:bg-slate-700 px-2 py-0.5 rounded-md ml-1">0s</span>
+            </div>
+            
+        </div>
+    </div>
+
+    <!-- Top Navigation / Industrial Header -->
+    <header class="bg-mining-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-40">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row items-center justify-between gap-4">
+            <!-- Brand & Title -->
+            <div class="flex items-center gap-3 w-full lg:w-auto">
+                <div class="h-11 px-2.5 rounded-xl bg-white/95 border border-slate-700/80 flex items-center justify-center shadow-lg shadow-amber-500/10 shrink-0">
+                    <img 
+                        src="https://drive.google.com/thumbnail?id=1bZayT6Ch4QrcMqjZTC4jkHkB_uVHDoa4&sz=w800" 
+                        alt="Logo" 
+                        class="h-8 w-auto object-contain"
+                        onerror="this.onerror=null; this.src='https://placehold.co/120x32/0f172a/f59e0b?text=MINING+OPS';"
+                    />
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+                            MINING SUPPLY CHAIN <span class="text-amber-400">INTELLIGENCE</span>
+                        </h1>
+                        <span id="dataStatusBadge" class="px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                            DEMO DATASET
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400">Material Interchange (1-20) • SOH All Site Unrestricted • 10 Site Distribution</p>
+                </div>
+            </div>
+
+            <!-- Action Controls: Search Material & Upload Excel -->
+            <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto justify-end">
+                <!-- Theme Mode Switcher: Mode Siang / Mode Malam -->
+                <div class="flex items-center bg-mining-800 border border-slate-700 rounded-lg p-0.5 text-xs shadow-sm" role="group" aria-label="Pengalih Mode Siang dan Malam">
+                    <button type="button" id="btnThemeDay" onclick="setThemeMode('light')" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md font-bold transition text-slate-400 hover:text-white">
+                        <i class="fa-solid fa-sun text-amber-400"></i>
+                        <span>Siang</span>
+                    </button>
+                    <button type="button" id="btnThemeNight" onclick="setThemeMode('dark')" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md font-bold transition bg-amber-500 text-slate-950 shadow-sm">
+                        <i class="fa-solid fa-moon"></i>
+                        <span>Malam</span>
+                    </button>
+                </div>
+
+                <!-- Quick Sample Selector -->
+                <div class="flex items-center bg-mining-800 border border-slate-700 rounded-lg px-2 py-1 text-xs">
+                    <span class="text-slate-400 mr-2"><i class="fa-solid fa-bolt text-amber-400"></i> Sampel 10-Digit:</span>
+                    <select id="sampleCodeSelect" onchange="selectSampleCode(this.value)" class="bg-transparent text-amber-300 font-mono font-semibold focus:outline-none cursor-pointer">
+                        <option value="3000000028" class="bg-mining-900">3000000028 (6 Interchange)</option>
+                        <option value="1000002816" class="bg-mining-900">1000002816 (4 Interchange)</option>
+                        <option value="1000051356" class="bg-mining-900">1000051356 (10 Interchange)</option>
+                    </select>
+                </div>
+
+                <!-- Import Excel / CSV Button -->
+                <label for="excelUpload" class="cursor-pointer flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 px-3.5 py-2 rounded-lg text-xs font-semibold transition shadow-sm">
+                    <i class="fa-solid fa-file-excel text-emerald-400 text-sm"></i>
+                    <span>Import Excel (.xlsx / .csv)</span>
+                    <input type="file" id="excelUpload" accept=".xlsx, .xls, .csv" class="hidden" onchange="handleFileUpload(event)">
+                </label>
+
+                <!-- Sync GSheet Modal Trigger -->
+                <button onclick="toggleModal('gsheetModal')" class="flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-slate-950 px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-md shadow-amber-500/10">
+                    <i class="fa-solid fa-link"></i>
+                    <span>Panduan Link GSheet</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-[1600px] mx-auto px-4 sm:px-6 py-6 flex-1 w-full space-y-6">
+
+        <!-- Notification Banner / Message Box (Replaces alert) -->
+        <div id="toastBanner" class="hidden rounded-xl p-4 border flex items-center justify-between transition-all duration-300">
+            <div class="flex items-center gap-3">
+                <i id="toastIcon" class="fa-solid fa-circle-info text-lg"></i>
+                <div>
+                    <h4 id="toastTitle" class="text-sm font-bold">Informasi</h4>
+                    <p id="toastMessage" class="text-xs opacity-90"></p>
+                </div>
+            </div>
+            <button onclick="hideToast()" class="text-slate-400 hover:text-white px-2">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <!-- JENDELA KERJA UTAMA: INPUT CODE MATERIAL -->
+        <section class="bg-gradient-to-r from-mining-900 via-mining-800 to-mining-900 border border-slate-700/80 rounded-2xl p-5 sm:p-6 shadow-xl relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-64 h-64 bg-amber-500/5 rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none"></div>
+            
+            <div class="space-y-4 relative z-10">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
+                    <div>
+                        <div class="inline-flex items-center gap-2 text-amber-400 text-xs font-bold uppercase tracking-wider">
+                            <i class="fa-solid fa-magnifying-glass-chart"></i> Jendela Kerja SAP Material Selection
+                        </div>
+                        <h2 class="text-lg sm:text-xl font-bold text-white mt-0.5">Pencarian Code Material (Single, Range &amp; Multiple Selection 50 Baris)</h2>
+                    </div>
+                    <p class="text-xs text-slate-400">
+                        Isi <span class="text-slate-200 font-semibold">Material</span> (Single) atau <span class="text-amber-300 font-semibold">Material to Material</span> (Range), atau klik ikon <span class="text-sky-400 font-semibold">Multiple Selection</span> untuk 50 baris.
+                    </p>
+                </div>
+
+                <!-- SAP SELECTION BAR: Material: [   ]  to: [   ] [Multiple Selection Button] -->
+                <form id="sapSelectionBarForm" onsubmit="event.preventDefault(); executeSapSelectionBar();" class="bg-[#1b221c] border border-slate-700/90 rounded-xl p-3.5 sm:p-4 shadow-inner">
+                    <div class="flex flex-col lg:flex-row lg:items-center gap-3">
+                        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 flex-1">
+                            <label for="materialInput" class="text-sm font-medium text-slate-200 min-w-[68px] select-none">Material:</label>
+                            
+                            <!-- Input 1: Single / Low Value -->
+                            <input 
+                                type="text" 
+                                id="materialInput" 
+                                list="materialSuggestions"
+                                placeholder="10-Digit Code..."
+                                autocomplete="off"
+                                class="w-full sm:w-52 md:w-60 px-3 py-1.5 bg-[#46515c] border border-slate-500 focus:border-sky-400 focus:bg-[#52606d] rounded text-white font-mono text-sm placeholder-slate-300/60 focus:outline-none transition shadow-inner"
+                            >
+                            <datalist id="materialSuggestions"></datalist>
+
+                            <span class="text-sm font-medium text-slate-200 px-1 select-none">to:</span>
+
+                            <!-- Input 2 + Multiple Selection Extension Button -->
+                            <div class="flex items-center w-full sm:w-auto">
+                                <input 
+                                    type="text" 
+                                    id="materialToInput" 
+                                    list="materialSuggestions"
+                                    placeholder="Opsional (Range / Ke-2)..."
+                                    autocomplete="off"
+                                    class="w-full sm:w-52 md:w-60 px-3 py-1.5 bg-[#46515c] border border-slate-500 focus:border-sky-400 focus:bg-[#52606d] rounded-l text-white font-mono text-sm placeholder-slate-300/60 focus:outline-none transition shadow-inner"
+                                >
+                                <button 
+                                    type="button" 
+                                    id="btnToggleMultipleSelection"
+                                    onclick="toggleSapMultiplePanel()" 
+                                    title="Multiple Selection (Buka Tabel 50 Baris Single Value)"
+                                    class="relative px-2.5 py-1.5 bg-[#2b333d] hover:bg-[#384452] border border-l-0 border-sky-400/80 rounded-r text-sky-300 flex items-center justify-center transition h-[34px]"
+                                >
+                                    <!-- SAP Multiple Selection Arrow-Box Icon -->
+                                    <svg class="w-4 h-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8">
+                                        <rect x="3" y="8" width="9" height="9" rx="1"></rect>
+                                        <path d="M10 5h6v6M16 5l-6 6" stroke-linecap="round" stroke-linejoin="round"></path>
+                                    </svg>
+                                    <span id="multipleSelectionActiveDot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-900"></span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Execute & Reset Buttons -->
+                        <div class="flex items-center gap-2 justify-end">
+                            <button type="button" onclick="resetSapSelectionBar()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 text-xs font-semibold transition">
+                                Reset
+                            </button>
+                            <button type="submit" class="bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-slate-950 font-extrabold px-5 py-1.5 rounded-lg transition flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 text-xs sm:text-sm">
+                                <i class="fa-solid fa-play"></i>
+                                <span>EXECUTE (F8)</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Quick Sample Links -->
+                    <div class="mt-2.5 pt-2 border-t border-slate-800/80 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+                        <span>Sampel Cepat:</span>
+                        <button type="button" onclick="quickFill('3000000028')" class="px-2 py-0.5 rounded bg-slate-800/90 hover:bg-amber-500/20 hover:text-amber-300 border border-slate-700 font-mono transition">Single: 3000000028</button>
+                        <button type="button" onclick="quickFill('1000010028')" class="px-2 py-0.5 rounded bg-slate-800/90 hover:bg-amber-500/20 hover:text-amber-300 border border-slate-700 font-mono transition">Single: 1000010028</button>
+                        <button type="button" onclick="quickFillDouble('1000002816', '1000010028')" class="px-2 py-0.5 rounded bg-slate-800/90 hover:bg-emerald-500/20 hover:text-emerald-300 border border-slate-700 font-mono transition">Double: 1000002816 to 1000010028</button>
+                        <button type="button" onclick="openAndFillBatchSample()" class="px-2 py-0.5 rounded bg-slate-800/90 hover:bg-sky-500/20 hover:text-sky-300 border border-slate-700 font-mono transition">Multi 50 Baris</button>
+                    </div>
+                </form>
+
+                <!-- EXPANDABLE PANEL: SAP MULTIPLE SELECTION TABLE (50 BARIS SINGLE VALUE) -->
+                <form id="batchSearchForm" onsubmit="event.preventDefault(); executeBatchSearch();" class="hidden bg-mining-950/90 border border-sky-500/40 rounded-xl p-4 space-y-3 transition-all">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span class="flex items-center gap-1.5 text-sky-300 font-bold">
+                            <i class="fa-solid fa-table-list"></i>
+                            <span>Multiple Selection for Material (Hingga 50 Baris) — Ketik atau Paste (Ctrl+V) dari Excel:</span>
+                        </span>
+                        <div class="flex items-center gap-3">
+                            <span id="batchLineCounter" class="font-mono font-bold text-amber-400">0 / 50 Baris Terisi</span>
+                            <button type="button" onclick="toggleSapMultiplePanel(false)" class="text-slate-400 hover:text-white text-xs px-1.5">
+                                <i class="fa-solid fa-xmark"></i> Tutup
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- SAP Grid Container (S... | Single Value + Clipboard Icon) -->
+                    <div class="bg-[#232931] border-2 border-slate-600 rounded-lg overflow-hidden shadow-inner">
+                        <!-- SAP Table Header -->
+                        <div class="grid grid-cols-[44px_1fr_38px] bg-[#1b2026] border-b border-slate-600 text-xs font-semibold text-slate-200 select-none">
+                            <div class="py-1.5 px-2 text-center border-r border-slate-600 text-slate-300" title="Status / Selection Option">S...</div>
+                            <div class="py-1.5 px-3 border-r border-slate-600">Single Value</div>
+                            <div class="py-1.5 px-1 text-center text-sky-400" title="Upload from Clipboard (Paste Excel)">
+                                <i class="fa-regular fa-copy"></i>
+                            </div>
+                        </div>
+
+                        <!-- Scrollable 50 Rows Body -->
+                        <div id="sapGridRowsContainer" class="max-h-[220px] overflow-y-auto divide-y divide-slate-600/80 bg-[#282f38]">
+                            <!-- 50 SAP Rows Populated via JavaScript -->
+                        </div>
+
+                        <!-- SAP Bottom Horizontal Scrollbar Decorative Bar -->
+                        <div class="h-4 bg-[#1b2026] border-t border-slate-600 flex items-center px-1 gap-1 select-none">
+                            <span class="w-4 h-3 bg-slate-700 text-[9px] text-sky-300 flex items-center justify-center rounded-xs">&lsaquo;</span>
+                            <span class="w-4 h-3 bg-slate-700 text-[9px] text-sky-300 flex items-center justify-center rounded-xs">&rsaquo;</span>
+                            <div class="h-2.5 w-12 bg-slate-500/60 rounded-xs"></div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                        <label class="flex items-center gap-2 text-xs text-slate-200 bg-mining-900 border border-slate-700 px-3 py-1.5 rounded-lg cursor-pointer hover:border-emerald-500/50 transition">
+                            <input type="checkbox" id="batchOnlyReadyCheckbox" checked onchange="if(batchResults.length > 0) renderBatchResultsTable();" class="accent-emerald-500 rounded cursor-pointer">
+                            <span>Hanya Ready Stock (<strong class="text-emerald-400">Unrestricted &gt; 0</strong>) di 10 Site</span>
+                        </label>
+                        <div class="flex flex-wrap items-center gap-2 ml-auto">
+                            <button type="button" onclick="pasteFromClipboardToSapGrid()" class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 text-xs font-semibold transition flex items-center gap-1.5">
+                                <i class="fa-regular fa-copy"></i> Paste Clipboard
+                            </button>
+                            <button type="button" onclick="fillBatchSample()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 text-xs font-semibold transition">
+                                Isi Sampel
+                            </button>
+                            <button type="button" onclick="clearBatchInput()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 border border-slate-600 text-xs font-semibold transition">
+                                <i class="fa-solid fa-trash-can mr-1"></i> Hapus Semua
+                            </button>
+                            <button type="submit" class="bg-emerald-500 hover:bg-emerald-600 active:scale-[0.99] text-slate-950 font-extrabold px-5 py-1.5 rounded-lg transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 text-xs">
+                                <i class="fa-solid fa-check"></i>
+                                <span>TERAPKAN &amp; ANALISA (F8)</span>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- HASIL MULTI-PENCARIAN (HINGGA 50 BARIS CODE MATERIAL READY STOCK DI 10 SITE) -->
+        <section id="batchResultSection" class="hidden bg-mining-900 border border-emerald-500/40 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-800">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 text-[10px] font-mono font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">MULTI-LOOKUP RESULT</span>
+                        <h3 class="text-base sm:text-lg font-bold text-white">Rekapitulasi Pencarian Multi-Material (Maks. 50 Baris)</h3>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-0.5">
+                        Menampilkan seluruh rincian <span class="text-amber-300">Interchange</span>, <span class="text-cyan-300">Brand</span>, dan distribusi <span class="text-emerald-400 font-semibold">Ready Stock (Unrestricted) pada 10 Site</span> untuk semua code material yang dicari.
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="renderBatchAggregatedDashboard()" class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/40 text-xs font-bold transition">
+                        <i class="fa-solid fa-layer-group mr-1"></i> Tampilkan Gabungan Semua di Grafik
+                    </button>
+                    <span id="batchSummaryBadge" class="px-3 py-1.5 rounded-lg bg-mining-950 border border-slate-700 text-xs font-mono text-emerald-400 font-bold">
+                        0 Ready / 0 Input
+                    </span>
+                    <button onclick="exportBatchExcel()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition flex items-center gap-1.5 shadow-md">
+                        <i class="fa-solid fa-file-excel"></i> Export Rekap 50 Baris (.xlsx)
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto max-h-[420px] rounded-xl border border-slate-800">
+                <table class="w-full text-left border-collapse whitespace-nowrap">
+                    <thead>
+                        <tr class="border-b border-slate-800 text-[10px] uppercase text-slate-300 bg-mining-950 sticky top-0 z-10">
+                            <th class="py-2.5 px-2.5">No</th>
+                            <th class="py-2.5 px-3">Code Material</th>
+                            <th class="py-2.5 px-2.5 text-center">Jml Int</th>
+                            <th class="py-2.5 px-2.5 text-center">Brand</th>
+                            <th class="py-2.5 px-3">Daftar Brand</th>
+                            <th class="py-2.5 px-2 text-right text-amber-300">COMEX PALARAN</th>
+                            <th class="py-2.5 px-2 text-right text-amber-300">MHU</th>
+                            <th class="py-2.5 px-2 text-right text-amber-300">DC PALARAN</th>
+                            <th class="py-2.5 px-2 text-right text-amber-300">COMEX CILEGON</th>
+                            <th class="py-2.5 px-2 text-right text-amber-300">CDI</th>
+                            <th class="py-2.5 px-2 text-right text-amber-300">MBL MINING</th>
+                            <th class="py-2.5 px-2 text-right text-amber-300">MSJ</th>
+                            <th class="py-2.5 px-2 text-right text-amber-300">TDM</th>
+                            <th class="py-2.5 px-2 text-right text-amber-300">COMEX MSJ</th>
+                            <th class="py-2.5 px-2 text-right text-amber-300">PKM</th>
+                            <th class="py-2.5 px-3 text-right text-emerald-400">Sub Total Ready</th>
+                            <th class="py-2.5 px-3 text-center">Detail</th>
+                        </tr>
+                    </thead>
+                    <tbody id="batchTableBody" class="divide-y divide-slate-800/70 text-xs bg-mining-900/50">
+                        <!-- Populated via JS -->
+                    </tbody>
+                    <tfoot id="batchTableFoot">
+                        <tr class="border-t-2 border-slate-700 bg-mining-950 font-bold text-xs sticky bottom-0">
+                            <td colspan="5" class="py-2.5 px-3 text-right text-slate-300 uppercase">Total Ready Stock per Site (10 Site):</td>
+                            <td id="batchFootSite0" class="py-2.5 px-2 text-right font-mono text-emerald-300">0</td>
+                            <td id="batchFootSite1" class="py-2.5 px-2 text-right font-mono text-emerald-300">0</td>
+                            <td id="batchFootSite2" class="py-2.5 px-2 text-right font-mono text-emerald-300">0</td>
+                            <td id="batchFootSite3" class="py-2.5 px-2 text-right font-mono text-emerald-300">0</td>
+                            <td id="batchFootSite4" class="py-2.5 px-2 text-right font-mono text-emerald-300">0</td>
+                            <td id="batchFootSite5" class="py-2.5 px-2 text-right font-mono text-emerald-300">0</td>
+                            <td id="batchFootSite6" class="py-2.5 px-2 text-right font-mono text-emerald-300">0</td>
+                            <td id="batchFootSite7" class="py-2.5 px-2 text-right font-mono text-emerald-300">0</td>
+                            <td id="batchFootSite8" class="py-2.5 px-2 text-right font-mono text-emerald-300">0</td>
+                            <td id="batchFootSite9" class="py-2.5 px-2 text-right font-mono text-emerald-300">0</td>
+                            <td id="batchGrandTotalQty" class="py-2.5 px-3 text-right font-mono text-emerald-400 text-sm">0</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+
+        <!-- KPI SUMMARY CARDS (4 METRIK UTAMA) -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <!-- KPI 1: Total Ready Stock (Sub Total Unrestricted 10 Sites) -->
+            <div class="bg-mining-900 border border-slate-800 rounded-2xl p-5 shadow-lg relative overflow-hidden group hover:border-emerald-500/50 transition">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Sub Total Ready Stock</p>
+                        <p class="text-[11px] text-emerald-400 font-medium mt-0.5">SOH ALL SITE • Unrestricted (MATERIAL / Name 1)</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+                        <i class="fa-solid fa-boxes-stacked text-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-4 flex items-baseline gap-2">
+                    <span id="kpiTotalQty" class="text-3xl sm:text-4xl font-extrabold font-mono text-white">0</span>
+                    <span class="text-xs font-semibold text-slate-400">EA / PCS</span>
+                </div>
+                <div class="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+                    <span>Site Tersedia Stok:</span>
+                    <span id="kpiActiveSites" class="font-mono font-bold text-emerald-400">0 / 10 Site</span>
+                </div>
+            </div>
+
+            <!-- KPI 2: Jumlah Item Data Material Interchange -->
+            <div class="bg-mining-900 border border-slate-800 rounded-2xl p-5 shadow-lg relative overflow-hidden group hover:border-amber-500/50 transition">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Jumlah Item Interchange</p>
+                        <p class="text-[11px] text-amber-400 font-medium mt-0.5">Slot Interchange 1 s/d 20</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+                        <i class="fa-solid fa-code-branch text-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-4 flex items-baseline gap-2">
+                    <span id="kpiInterchangeCount" class="text-3xl sm:text-4xl font-extrabold font-mono text-white">0</span>
+                    <span class="text-xs font-semibold text-slate-400">PART EQUIVALENT</span>
+                </div>
+                <div class="mt-2 flex items-center gap-2 text-[11px] font-mono">
+                    <span id="kpiInterchangeReadyBadge" class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-bold">0 Ready</span>
+                    <span id="kpiInterchangeEmptyBadge" class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">0 Kosong</span>
+                </div>
+                <div class="mt-2.5 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+                    <span>Master Code Dicari:</span>
+                    <span id="kpiMasterCode" class="font-mono font-bold text-amber-300 truncate max-w-[140px]">-</span>
+                </div>
+            </div>
+
+            <!-- KPI 3: Jumlah Banyaknya Brand -->
+            <div class="bg-mining-900 border border-slate-800 rounded-2xl p-5 shadow-lg relative overflow-hidden group hover:border-cyan-500/50 transition">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Variasi Brand</p>
+                        <p class="text-[11px] text-cyan-400 font-medium mt-0.5">Sheet Brand (Acuan Material)</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
+                        <i class="fa-solid fa-tags text-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-4 flex items-baseline gap-2">
+                    <span id="kpiBrandCount" class="text-3xl sm:text-4xl font-extrabold font-mono text-white">0</span>
+                    <span class="text-xs font-semibold text-slate-400">MEREK / OEM</span>
+                </div>
+                <div class="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+                    <span>Brand Utama:</span>
+                    <span id="kpiPrimaryBrand" class="font-semibold text-cyan-300 truncate max-w-[140px]">-</span>
+                </div>
+            </div>
+
+            <!-- KPI 4: Status Kesiapan Operasional Tambang -->
+            <div class="bg-mining-900 border border-slate-800 rounded-2xl p-5 shadow-lg relative overflow-hidden group hover:border-purple-500/50 transition">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Top Site Inventory</p>
+                        <p class="text-[11px] text-purple-400 font-medium mt-0.5">Konsentrasi Stok Tertinggi</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
+                        <i class="fa-solid fa-mountain-sun text-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-4 flex items-baseline gap-2">
+                    <span id="kpiTopSiteName" class="text-2xl sm:text-3xl font-extrabold text-white truncate">-</span>
+                </div>
+                <div class="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+                    <span>Volume Tertinggi:</span>
+                    <span id="kpiTopSiteQty" class="font-mono font-bold text-purple-300">0 EA</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- GRID INTERCHANGE 1 - 20 & BRAND BREAKDOWN -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+            
+            <!-- Left 8 Cols: Matriks Interchange 1 - 20 -->
+            <section class="xl:col-span-8 bg-mining-900 border border-slate-800 rounded-2xl p-5 shadow-lg flex flex-col">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-800">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-diagram-project text-amber-400"></i>
+                            Matriks Code Material Interchange (Ready Stock)
+                        </h3>
+                        <p class="text-xs text-slate-400">Menampilkan semua code material interchange berstatus Ready Stock (Unrestricted &gt; 0 di 10 Site) berdasarkan pencarian.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="interchangeSummaryPill" class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono text-[11px] font-bold">
+                            Total: 0 Item (0 Ready)
+                        </span>
+                        <label class="flex items-center gap-1.5 text-xs text-slate-300 bg-mining-950 border border-slate-700 px-2.5 py-1.5 rounded-lg cursor-pointer hover:border-emerald-500/50 transition">
+                            <input type="checkbox" id="onlyReadyStockToggle" checked onchange="refreshCurrentMatrixView()" class="accent-emerald-500 rounded cursor-pointer">
+                            <span>Hanya Ready Stock</span>
+                        </label>
+                        <button onclick="resetItemFilter()" id="btnShowAllInterchange" class="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-bold hover:bg-amber-500 hover:text-slate-950 transition">
+                            Semua Interchange
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Grid Interchange Cards -->
+                <div id="interchangeGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mt-4 max-h-[260px] overflow-y-auto pr-1">
+                    <!-- Populated via JavaScript -->
+                </div>
+
+                <!-- Grafik Jumlah & Distribusi Stok per Item Data Interchange -->
+                <div class="mt-4 pt-4 border-t border-slate-800 bg-mining-950/70 rounded-xl p-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                            <i class="fa-solid fa-chart-bar text-cyan-400"></i>
+                            Grafik Item Data Interchange &amp; QTY Ready Stock (Unrestricted)
+                        </h4>
+                        <span id="interchangeChartCountLabel" class="text-[11px] font-mono text-cyan-300 font-semibold">
+                            0 Item Interchange Terhitung
+                        </span>
+                    </div>
+                    <div class="relative h-[220px] w-full">
+                        <canvas id="interchangeItemChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right 4 Cols: Daftar Brand & Deskripsi Material -->
+            <section class="xl:col-span-4 bg-mining-900 border border-slate-800 rounded-2xl p-5 shadow-lg flex flex-col justify-between">
+                <div>
+                    <div class="pb-4 border-b border-slate-800">
+                        <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-industry text-cyan-400"></i>
+                            Identifikasi Brand (Sheet Brand)
+                        </h3>
+                        <p class="text-xs text-slate-400">Validasi merek dari sumber data Sheet <code class="text-cyan-300">BRAND</code> kolom <code class="text-cyan-300">MATERIAL</code> &amp; <code class="text-cyan-300">BRAND</code>.</p>
+                    </div>
+
+                    <!-- Brand List Container -->
+                    <div id="brandListContainer" class="mt-4 space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+
+                <!-- Summary Footer inside Brand Card -->
+                <div class="mt-4 pt-3 border-t border-slate-800 bg-mining-950/60 rounded-xl p-3 flex items-center justify-between">
+                    <span class="text-xs text-slate-400 font-medium">Total Brand Unik Terdeteksi:</span>
+                    <span id="brandFooterBadge" class="px-2.5 py-1 rounded-md bg-cyan-500/20 text-cyan-300 font-mono font-bold text-xs border border-cyan-500/30">
+                        0 Brand
+                    </span>
+                </div>
+            </section>
+        </div>
+
+        <!-- DISTRIBUSI 10 SITE TAMBANG (SOH ALL SITE - UNRESTRICTED) -->
+        <section class="bg-mining-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-lg space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <h3 class="text-base sm:text-lg font-bold text-white">
+                            SOH All Site — Distribusi Ready Stock (Unrestricted) • Kategori MATERIAL & Name 1
+                        </h3>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-0.5">
+                        10 Site (<span class="text-amber-300 font-mono">Name 1</span>): <span class="text-slate-300 font-medium">COMEX PALARAN, MHU, DC PALARAN, COMEX CILEGON, CDI, MBL MINING, MSJ, TDM, COMEX MSJ, PKM</span>
+                    </p>
+                </div>
+                <div class="flex items-center gap-3 bg-mining-950 px-4 py-2 rounded-xl border border-slate-800">
+                    <span class="text-xs text-slate-400">Filter Aktif:</span>
+                    <span id="activeFilterLabel" class="font-mono text-xs font-bold text-amber-400">SEMUA INTERCHANGE</span>
+                </div>
+            </div>
+
+            <!-- 10 Site Cards Grid -->
+            <div id="siteCardsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4">
+                <!-- Populated via JS -->
+            </div>
+
+            <!-- Chart & Detailed Table Split -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
+                <!-- Bar Chart 10 Sites -->
+                <div class="lg:col-span-6 bg-mining-950/80 border border-slate-800/90 rounded-xl p-4 flex flex-col">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-chart-column text-amber-400"></i> Grafik Perbandingan Stok Unrestricted per Site
+                    </h4>
+                    <div class="relative flex-1 min-h-[260px] w-full">
+                        <canvas id="siteStockChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Detailed Breakdown Table -->
+                <div class="lg:col-span-6 bg-mining-950/80 border border-slate-800/90 rounded-xl p-4 flex flex-col">
+                    <div class="flex items-center justify-between mb-3">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                            <i class="fa-solid fa-table-list text-emerald-400"></i> Rincian Stok per Material & Brand
+                        </h4>
+                        <button onclick="exportReportExcel()" class="text-[11px] bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 px-3 py-1.5 rounded-lg border border-emerald-500/40 font-semibold transition flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-file-excel text-emerald-400"></i> Export Excel (.xlsx)
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto flex-1 max-h-[280px]">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-[11px] uppercase text-slate-400 bg-mining-900/60 sticky top-0">
+                                    <th class="py-2.5 px-3">Slot</th>
+                                    <th class="py-2.5 px-3">Material Code</th>
+                                    <th class="py-2.5 px-3">Brand</th>
+                                    <th class="py-2.5 px-3">Deskripsi</th>
+                                    <th class="py-2.5 px-3 text-right">QTY Ready</th>
+                                </tr>
+                            </thead>
+                            <tbody id="detailTableBody" class="divide-y divide-slate-800/60 text-xs">
+                                <!-- Populated via JS -->
+                            </tbody>
+                            <tfoot>
+                                <tr class="border-t-2 border-slate-700 bg-mining-900 font-bold text-xs">
+                                    <td colspan="4" class="py-2.5 px-3 text-right text-slate-300 uppercase">Sub Total Unrestricted (10 Site):</td>
+                                    <td id="tableTotalQty" class="py-2.5 px-3 text-right font-mono text-emerald-400 text-sm">0</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-mining-900 border-t border-slate-800 py-4 px-6 mt-8">
+        <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+            <div>Mining Inventory & Interchange Dashboard • Terintegrasi dengan Struktur SOH All Site & Brand Master</div>
+            <div class="font-mono text-slate-400">10 Sites: COMEX PALARAN | MHU | DC PALARAN | COMEX CILEGON | CDI | MBL MINING | MSJ | TDM | COMEX MSJ | PKM</div>
+        </div>
+    </footer>
+
+    <!-- Modal Panduan Link Google Sheets -->
+    <div id="gsheetModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-mining-900 border border-slate-700 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-table text-amber-400"></i> Menghubungkan Data Google Sheets Anda
+                </h3>
+                <button onclick="toggleModal('gsheetModal')" class="text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <p>
+                    File Google Sheets Anda (<span class="font-mono text-amber-300 text-xs">1bOhYJ5O73eMXtTqWyho1m91tw-yevN0X</span>) memerlukan autentikasi akun Google sehingga browser tidak dapat menariknya secara langsung tanpa izin CORS.
+                </p>
+                <div class="bg-mining-950 border border-slate-800 rounded-xl p-4 space-y-2">
+                    <p class="font-bold text-amber-400 text-xs uppercase">Cara Menggunakan Data Asli Anda (2 Langkah Mudah):</p>
+                    <ol class="list-decimal list-inside space-y-1.5 text-xs text-slate-300">
+                        <li>Buka Google Sheets Anda, klik menu <strong class="text-white">File &rarr; Download &rarr; Microsoft Excel (.xlsx)</strong>.</li>
+                        <li>Klik tombol <strong class="text-emerald-400">Import Excel (.xlsx / .csv)</strong> di pojok kanan atas dashboard ini dan pilih file tersebut.</li>
+                    </ol>
+                </div>
+                <p class="text-xs text-slate-400">
+                    <strong class="text-slate-200">Struktur Sheet yang Otomatis Dibaca:</strong><br>
+                    • Sheet <code class="text-amber-300">Interchange</code> (Kolom <code>INTERCHANGE 1</code> s/d <code>INTERCHANGE 20</code> berisi 10-digit Material Code)<br>
+                    • Sheet <code class="text-emerald-300">SOH ALL SITE</code> (Kolom <code>MATERIAL</code> 10-digit, <code>Name 1</code> untuk 10 Site, dan <code>Unrestricted</code>)<br>
+                    • Sheet <code class="text-cyan-300">Brand</code> (Kolom <code>MATERIAL</code> 10-digit dan <code>BRAND</code>)
+                </p>
+            </div>
+            <div class="flex justify-end pt-2">
+                <button onclick="toggleModal('gsheetModal')" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-5 py-2 rounded-lg text-xs transition">
+                    Mengerti
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. KONFIGURASI 10 SITE TARGET & DATASET DEMO (10-DIGIT MATERIAL CODE)
+        // =========================================================================
+        const TARGET_SITES = [
+            "COMEX PALARAN",
+            "MHU",
+            "DC PALARAN",
+            "COMEX CILEGON",
+            "CDI",
+            "MBL MINING",
+            "MSJ",
+            "TDM",
+            "COMEX MSJ",
+            "PKM"
+        ];
+
+        // Dataset Demo Sheet INTERCHANGE (10-Digit SAP Material Code pada INTERCHANGE 1 - 20)
+        let dbInterchange = [
+            {
+                master: "3000000028",
+                desc: "BAN LUAR RETREAD/VULKANISIR BRIDGESTONE",
+                codes: ["3000000028", "3000000037", "3000000091", "3000000217", "3000000252", "3000000351", "", "", "", "", "", "", "", "", "", "", "", "", "", ""]
+            },
+            {
+                master: "1000010028",
+                desc: "FASTENER MERCEDES BENZ",
+                codes: ["1000010028", "1000069875", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""]
+            },
+            {
+                master: "1000002816",
+                desc: "HEAVY DUTY FUEL FILTER",
+                codes: ["1000002816", "1000014785", "1000014876", "1000000951", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""]
+            },
+            {
+                master: "1000051356",
+                desc: "HYDRAULIC & LUBE FILTER",
+                codes: ["1000051356", "1000133800", "1000024919", "1000011188", "1000020194", "1000059345", "1000096107", "1000085938", "", "1000085939", "1000010670", "", "", "", "", "", "", "", "", ""]
+            },
+            {
+                master: "1000005070",
+                desc: "AIR CLEANER CARTRIDGE",
+                codes: ["1000005070", "1000011936", "1000016303", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""]
+            }
+        ];
+
+        // Mapping Sheet Brand (Acuan Kolom A: Material -> Kolom G: BRAND)
+        let dbBrand = {
+            "3000000028": "BRIGSTUNE",
+            "3000000037": "YOKOHAMA",
+            "3000000091": "MICHELIN",
+            "3000000217": "ODYEAR",
+            "3000000252": "GAJAHTUNGGAL",
+            "3000000351": "ADVANCE",
+
+            "1000010028": "MERCEDEZ BENZ",
+            "1000069875": "MERCEDEZ BENZ",
+
+            "1000002816": "KOMATSU",
+            "1000014785": "FLEETGUARD",
+            "1000014876": "DONALDSON",
+            "1000000951": "JIMCO",
+
+            "1000051356": "VOLVO",
+            "1000133800": "FLEETGUARD",
+            "1000024919": "DONALDSON",
+            "1000011188": "CATERPILLAR",
+            "1000020194": "BALDWIN",
+            "1000059345": "SAKURA",
+            "1000096107": "MANN-FILTER",
+            "1000085938": "WIX",
+            "1000085939": "HENGST",
+            "1000010670": "MAHLE",
+
+            "1000005070": "HITACHI",
+            "1000011936": "DONALDSON",
+            "1000016303": "FLEETGUARD"
+        };
+
+        // Mapping Sheet SOH ALL SITE (MATERIAL 10-Digit, SITE, UNRESTRICTED)
+        let dbSoh = [
+            // Group 1: 3000000028 (BAN LUAR RETREAD/VULKANISIR BRIDGESTONE - BRIGSTUNE)
+            { material: "3000000028", site: "COMEX PALARAN", unrestricted: 24, desc: "BAN LUAR RETREAD/VULKANISIR BRIDGESTONE" },
+            { material: "3000000028", site: "MHU", unrestricted: 18, desc: "BAN LUAR RETREAD/VULKANISIR BRIDGESTONE" },
+            { material: "3000000028", site: "DC PALARAN", unrestricted: 45, desc: "BAN LUAR RETREAD/VULKANISIR BRIDGESTONE" },
+            { material: "3000000037", site: "COMEX PALARAN", unrestricted: 30, desc: "TIRE HD465 YOKOHAMA" },
+            { material: "3000000037", site: "DC PALARAN", unrestricted: 60, desc: "TIRE HD465 YOKOHAMA" },
+            { material: "3000000037", site: "COMEX CILEGON", unrestricted: 15, desc: "TIRE HD465 YOKOHAMA" },
+            { material: "3000000091", site: "CDI", unrestricted: 22, desc: "BAN LUAR MICHELIN" },
+            { material: "3000000091", site: "TDM", unrestricted: 14, desc: "BAN LUAR MICHELIN" },
+            // Group Row 3: 1000010028 & 1000069875 (Sesuai Sheet SOH ALL SITE: Total 10 Site = 39 PC)
+            { material: "1000010028", site: "MSJ", unrestricted: 4, desc: "FASTENER MERCEDES BENZ" },
+            { material: "1000010028", site: "TDM", unrestricted: 13, desc: "FASTENER MERCEDES BENZ" },
+            { material: "1000010028", site: "AGM", unrestricted: 1, desc: "FASTENER MERCEDES BENZ" },
+            { material: "1000010028", site: "MAS", unrestricted: 1, desc: "FASTENER MERCEDES BENZ" },
+            { material: "1000010028", site: "COMEX CILEGON", unrestricted: 6, desc: "FASTENER MERCEDES BENZ" },
+            { material: "1000010028", site: "DC PALARAN", unrestricted: 1, desc: "FASTENER MERCEDES BENZ" },
+            { material: "1000010028", site: "DC PALARAN", unrestricted: 9, desc: "FASTENER MERCEDES BENZ" },
+            { material: "1000010028", site: "DC PALARAN", unrestricted: 2, desc: "FASTENER MERCEDES BENZ" },
+            { material: "1000069875", site: "COMEX CILEGON", unrestricted: 4, desc: "FASTENER MERCEDEZ BENZ" },
+
+            // Group 2: 1000002816
+            { material: "1000002816", site: "DC PALARAN", unrestricted: 50, desc: "FUEL FILTER KOMATSU" },
+            { material: "1000002816", site: "MHU", unrestricted: 20, desc: "FUEL FILTER KOMATSU" },
+            { material: "1000014785", site: "COMEX PALARAN", unrestricted: 35, desc: "FUEL FILTER FLEETGUARD" },
+            { material: "1000014785", site: "MSJ", unrestricted: 15, desc: "FUEL FILTER FLEETGUARD" },
+            { material: "1000014876", site: "CDI", unrestricted: 18, desc: "FUEL FILTER DONALDSON" },
+            { material: "1000000951", site: "PKM", unrestricted: 14, desc: "FUEL FILTER JIMCO" },
+
+            // Group 3: 1000051356
+            { material: "1000051356", site: "COMEX PALARAN", unrestricted: 14, desc: "FILTER VOLVO" },
+            { material: "1000133800", site: "DC PALARAN", unrestricted: 26, desc: "FILTER FLEETGUARD" },
+            { material: "1000024919", site: "MBL MINING", unrestricted: 19, desc: "FILTER DONALDSON" },
+            { material: "1000011188", site: "COMEX MSJ", unrestricted: 11, desc: "FILTER CAT" },
+            { material: "1000085939", site: "TDM", unrestricted: 9, desc: "FILTER HENGST" },
+            { material: "1000010670", site: "COMEX CILEGON", unrestricted: 17, desc: "FILTER MAHLE" },
+
+            // Group 4: 1000005070
+            { material: "1000005070", site: "COMEX PALARAN", unrestricted: 28, desc: "CARTRIDGE HITACHI" },
+            { material: "1000011936", site: "MHU", unrestricted: 16, desc: "CARTRIDGE DONALDSON" },
+            { material: "1000016303", site: "MSJ", unrestricted: 21, desc: "CARTRIDGE FLEETGUARD" }
+        ];
+
+        // Helper Terpusat: Ambil Brand dari sumber data Sheet BRAND (kolom MATERIAL & BRAND)
+        function getBrandByMaterial(code) {
+            const clean = normalizeCode(code);
+            if (!clean) return "UNSPECIFIED BRAND";
+            if (Object.prototype.hasOwnProperty.call(dbBrand, clean) && dbBrand[clean]) {
+                return normalizeCode(dbBrand[clean]);
+            }
+            // Toleransi kecocokan numerik 10-digit (antisipasi perbedaan leading zero)
+            const numericClean = clean.replace(/^0+/, "");
+            if (numericClean) {
+                for (const [k, v] of Object.entries(dbBrand)) {
+                    if (normalizeCode(k).replace(/^0+/, "") === numericClean && v) {
+                        return normalizeCode(v);
+                    }
+                }
+            }
+            return "UNSPECIFIED BRAND";
+        }
+
+        // State Aplikasi
+        let currentInterchangeGroup = null;
+        let currentAggregatedItems = null; // Menyimpan seluruh daftar rincian gabungan saat pencarian > 1 material
+        let selectedSingleCode = null; // Jika user klik salah satu dari 20 slot
+        let siteChartInstance = null;
+        let interchangeChartInstance = null;
+        let batchResults = []; // Menyimpan hasil pencarian multi-baris (maks 50 baris)
+        let currentThemeMode = localStorage.getItem("miningDashboardTheme") || "dark";
+
+        // =========================================================================
+        // 2. THEME MODE (SIANG / MALAM) & UTILITY HELPERS
+        // =========================================================================
+        function setThemeMode(mode) {
+            currentThemeMode = mode === "light" ? "light" : "dark";
+            localStorage.setItem("miningDashboardTheme", currentThemeMode);
+
+            const htmlEl = document.documentElement;
+            const btnDay = document.getElementById("btnThemeDay");
+            const btnNight = document.getElementById("btnThemeNight");
+
+            if (currentThemeMode === "light") {
+                htmlEl.classList.remove("dark");
+                htmlEl.classList.add("light");
+                if (btnDay) {
+                    btnDay.className = "flex items-center gap-1.5 px-2.5 py-1.5 rounded-md font-bold transition bg-amber-500 text-slate-950 shadow-sm";
+                }
+                if (btnNight) {
+                    btnNight.className = "flex items-center gap-1.5 px-2.5 py-1.5 rounded-md font-bold transition text-slate-600 hover:text-slate-900";
+                }
+            } else {
+                htmlEl.classList.remove("light");
+                htmlEl.classList.add("dark");
+                if (btnNight) {
+                    btnNight.className = "flex items-center gap-1.5 px-2.5 py-1.5 rounded-md font-bold transition bg-amber-500 text-slate-950 shadow-sm";
+                }
+                if (btnDay) {
+                    btnDay.className = "flex items-center gap-1.5 px-2.5 py-1.5 rounded-md font-bold transition text-slate-400 hover:text-white";
+                }
+            }
+
+            // Perbarui warna grid & teks Chart.js agar tetap tajam di mode siang maupun malam
+            if (siteChartInstance) {
+                const isLight = currentThemeMode === "light";
+                siteChartInstance.options.scales.x.ticks.color = isLight ? "#334155" : "#94a3b8";
+                siteChartInstance.options.scales.y.ticks.color = isLight ? "#334155" : "#94a3b8";
+                siteChartInstance.options.scales.y.grid.color = isLight ? "rgba(148, 163, 184, 0.35)" : "rgba(51, 65, 85, 0.4)";
+                siteChartInstance.options.plugins.tooltip.backgroundColor = isLight ? "#ffffff" : "#0f172a";
+                siteChartInstance.options.plugins.tooltip.titleColor = isLight ? "#b45309" : "#fbbf24";
+                siteChartInstance.options.plugins.tooltip.bodyColor = isLight ? "#0f172a" : "#f8fafc";
+                siteChartInstance.options.plugins.tooltip.borderColor = isLight ? "#cbd5e1" : "#334155";
+                siteChartInstance.options.plugins.barValueLabels.lightMode = isLight;
+                siteChartInstance.update();
+            }
+
+            if (interchangeChartInstance) {
+                const isLight = currentThemeMode === "light";
+                interchangeChartInstance.options.scales.x.ticks.color = isLight ? "#334155" : "#94a3b8";
+                interchangeChartInstance.options.scales.y.ticks.color = isLight ? "#334155" : "#94a3b8";
+                interchangeChartInstance.options.scales.y.grid.color = isLight ? "rgba(148, 163, 184, 0.35)" : "rgba(51, 65, 85, 0.4)";
+                interchangeChartInstance.options.plugins.tooltip.backgroundColor = isLight ? "#ffffff" : "#0f172a";
+                interchangeChartInstance.options.plugins.tooltip.titleColor = isLight ? "#0e7490" : "#22d3ee";
+                interchangeChartInstance.options.plugins.tooltip.bodyColor = isLight ? "#0f172a" : "#f8fafc";
+                interchangeChartInstance.options.plugins.tooltip.borderColor = isLight ? "#cbd5e1" : "#334155";
+                interchangeChartInstance.options.plugins.interchangeBarLabels.lightMode = isLight;
+                interchangeChartInstance.update();
+            }
+        }
+
+        function onSapCellInput(rowIdx) {
+            const input = document.getElementById(`sap-cell-${rowIdx}`);
+            const status = document.getElementById(`sap-status-${rowIdx}`);
+            if (input && status) {
+                status.textContent = normalizeCode(input.value) ? "=" : "";
+            }
+            updateBatchLineCounter();
+        }
+
+        function onSapCellKeyDown(e, rowIdx) {
+            if (e.key === "ArrowDown" && rowIdx < 49) {
+                e.preventDefault();
+                document.getElementById(`sap-cell-${rowIdx + 1}`)?.focus();
+            } else if (e.key === "ArrowUp" && rowIdx > 0) {
+                e.preventDefault();
+                document.getElementById(`sap-cell-${rowIdx - 1}`)?.focus();
+            } else if (e.key === "Enter") {
+                e.preventDefault();
+                executeBatchSearch();
+            }
+        }
+
+        function onSapCellPaste(e, startRow) {
+            const text = (e.clipboardData || window.clipboardData)?.getData("text");
+            if (!text) return;
+            const lines = text.split(/[\r\n\t,;]+/).map(s => normalizeCode(s)).filter(Boolean);
+            if (lines.length > 1) {
+                e.preventDefault();
+                fillSapGridFromList(lines, startRow);
+            }
+        }
+
+        function fillSapGridFromList(codes, startRow = 0) {
+            let idx = startRow;
+            for (const code of codes) {
+                if (idx >= 50) break;
+                const cell = document.getElementById(`sap-cell-${idx}`);
+                if (cell) {
+                    cell.value = code;
+                    onSapCellInput(idx);
+                }
+                idx++;
+            }
+            updateBatchLineCounter();
+        }
+
+        async function pasteFromClipboardToSapGrid(startRow = 0) {
+            try {
+                if (navigator.clipboard && navigator.clipboard.readText) {
+                    const text = await navigator.clipboard.readText();
+                    const codes = text.split(/[\r\n\t,;]+/).map(s => normalizeCode(s)).filter(Boolean);
+                    if (codes.length > 0) {
+                        fillSapGridFromList(codes, startRow);
+                        showToast("success", "Clipboard Berhasil Ditempel", `${Math.min(codes.length, 50 - startRow)} kode material berhasil dimasukkan.`);
+                        return;
+                    }
+                }
+                showToast("info", "Gunakan Ctrl+V", "Klik pada baris sel yang diinginkan lalu tekan Ctrl+V untuk menempel data dari Excel.");
+            } catch (err) {
+                showToast("info", "Gunakan Ctrl+V", "Klik pada sel baris tabel lalu tekan Ctrl+V untuk menempel daftar kode material.");
+            }
+        }
+
+        function updateBatchLineCounter() {
+            let count = 0;
+            for (let i = 0; i < 50; i++) {
+                const cell = document.getElementById(`sap-cell-${i}`);
+                if (cell && normalizeCode(cell.value)) count++;
+            }
+            const counter = document.getElementById("batchLineCounter");
+            const dot = document.getElementById("multipleSelectionActiveDot");
+            if (counter) counter.textContent = `${count} / 50 Baris Terisi`;
+            if (dot) dot.classList.toggle("hidden", count === 0);
+        }
+
+        function toggleSapMultiplePanel(forceState) {
+            const panel = document.getElementById("batchSearchForm");
+            if (!panel) return;
+            if (typeof forceState === "boolean") {
+                panel.classList.toggle("hidden", !forceState);
+            } else {
+                panel.classList.toggle("hidden");
+            }
+            if (!panel.classList.contains("hidden")) {
+                const firstVal = normalizeCode(document.getElementById("materialInput")?.value);
+                const cell0 = document.getElementById("sap-cell-0");
+                if (firstVal && cell0 && !normalizeCode(cell0.value)) {
+                    cell0.value = firstVal;
+                    onSapCellInput(0);
+                }
+                document.getElementById("sap-cell-0")?.focus();
+            }
+        }
+
+        function clearBatchInput() {
+            for (let i = 0; i < 50; i++) {
+                const cell = document.getElementById(`sap-cell-${i}`);
+                const status = document.getElementById(`sap-status-${i}`);
+                if (cell) cell.value = "";
+                if (status) status.textContent = "";
+            }
+            updateBatchLineCounter();
+            batchResults = [];
+            document.getElementById("batchResultSection")?.classList.add("hidden");
+        }
+
+        function fillBatchSample() {
+            clearBatchInput();
+            const samples = ["3000000028", "1000010028", "1000002816", "1000051356", "1000005070"];
+            fillSapGridFromList(samples, 0);
+        }
+
+        function openAndFillBatchSample() {
+            toggleSapMultiplePanel(true);
+            fillBatchSample();
+            executeBatchSearch();
+        }
+
+        function quickFill(code) {
+            const in1 = document.getElementById("materialInput");
+            const in2 = document.getElementById("materialToInput");
+            if (in1) in1.value = code;
+            if (in2) in2.value = "";
+            document.getElementById("batchResultSection")?.classList.add("hidden");
+            executeSearch(code);
+        }
+
+        function quickFillDouble(code1, code2) {
+            const in1 = document.getElementById("materialInput");
+            const in2 = document.getElementById("materialToInput");
+            if (in1) in1.value = code1;
+            if (in2) in2.value = code2;
+            executeSapSelectionBar();
+        }
+
+        function selectSampleCode(code) {
+            if (code) quickFill(code);
+        }
+
+        function resetSapSelectionBar() {
+            const in1 = document.getElementById("materialInput");
+            const in2 = document.getElementById("materialToInput");
+            if (in1) in1.value = "";
+            if (in2) in2.value = "";
+            clearBatchInput();
+            hideToast();
+        }
+
+        // =========================================================================
+        // 4. LOGIKA PENCARIAN SINGLE, RANGE (TO), & MULTIPLE SELECTION (50 BARIS)
+        // =========================================================================
+        function findInterchangeGroupByCode(code) {
+            const target = normalizeCode(code);
+            if (!target) return null;
+
+            for (const row of dbInterchange) {
+                const slots = row.codes || [];
+                for (let i = 0; i < 20; i++) {
+                    if (normalizeCode(slots[i]) === target) {
+                        return row;
+                    }
+                }
+                if (normalizeCode(row.master) === target) {
+                    return row;
+                }
+            }
+
+            // Fallback: jika kode ada di SOH atau Brand tetapi belum ada di Interchange
+            const inSoh = dbSoh.some(s => normalizeCode(s.material) === target);
+            const inBrand = Object.prototype.hasOwnProperty.call(dbBrand, target);
+            if (inSoh || inBrand) {
+                const sohItem = dbSoh.find(s => normalizeCode(s.material) === target);
+                const emptySlots = new Array(20).fill("");
+                emptySlots[0] = target;
+                return {
+                    master: target,
+                    desc: sohItem?.desc || "MATERIAL SAP",
+                    codes: emptySlots
+                };
+            }
+            return null;
+        }
+
+        function getAllKnownCodes() {
+            const set = new Set();
+            dbInterchange.forEach(r => {
+                if (r.master) set.add(normalizeCode(r.master));
+                (r.codes || []).forEach(c => {
+                    const clean = normalizeCode(c);
+                    if (clean) set.add(clean);
+                });
+            });
+            dbSoh.forEach(s => {
+                const clean = normalizeCode(s.material);
+                if (clean) set.add(clean);
+            });
+            Object.keys(dbBrand).forEach(k => {
+                const clean = normalizeCode(k);
+                if (clean) set.add(clean);
+            });
+            return Array.from(set).sort();
+        }
+
+        function executeSapSelectionBar() {
+            const code1 = normalizeCode(document.getElementById("materialInput")?.value);
+            const code2 = normalizeCode(document.getElementById("materialToInput")?.value);
+
+            // Jika panel Multiple Selection terbuka dan memiliki isi > 0
+            const gridCodes = [];
+            for (let i = 0; i < 50; i++) {
+                const val = normalizeCode(document.getElementById(`sap-cell-${i}`)?.value);
+                if (val && !gridCodes.includes(val)) gridCodes.push(val);
+            }
+
+            if (!code1 && !code2 && gridCodes.length > 0) {
+                executeBatchSearch();
+                return;
+            }
+
+            if (!code1 && !code2) {
+                showToast("error", "Input Kosong", "Masukkan 10-Digit Code Material pada kolom Material atau gunakan Multiple Selection.");
+                return;
+            }
+
+            if (code1 && !code2) {
+                document.getElementById("batchResultSection")?.classList.add("hidden");
+                executeSearch(code1);
+                return;
+            }
+
+            // Mode Double / Range: Material (code1) to Material (code2)
+            const low = code1 <= code2 ? code1 : code2;
+            const high = code1 <= code2 ? code2 : code1;
+            const allCodes = getAllKnownCodes();
+            let rangeList = allCodes.filter(c => c >= low && c <= high);
+
+            if (!rangeList.includes(code1)) rangeList.unshift(code1);
+            if (!rangeList.includes(code2)) rangeList.push(code2);
+            rangeList = Array.from(new Set(rangeList)).slice(0, 50);
+
+            runMultiCodeAnalysis(rangeList);
+        }
+
+        function executeBatchSearch() {
+            const codes = [];
+            for (let i = 0; i < 50; i++) {
+                const val = normalizeCode(document.getElementById(`sap-cell-${i}`)?.value);
+                if (val && !codes.includes(val)) {
+                    codes.push(val);
+                }
+            }
+            if (codes.length === 0) {
+                showToast("error", "Tabel Multiple Selection Kosong", "Silakan isi atau tempel minimal 1 kode material pada tabel Single Value.");
+                return;
+            }
+            runMultiCodeAnalysis(codes);
+        }
+
+        function analyzeSingleMaterialGroup(inputCode) {
+            const group = findInterchangeGroupByCode(inputCode);
+            const siteTotals = {};
+            TARGET_SITES.forEach(s => siteTotals[s] = 0);
+
+            if (!group) {
+                return {
+                    inputCode,
+                    found: false,
+                    group: null,
+                    interchangeCount: 0,
+                    brands: [],
+                    siteTotals,
+                    totalQty: 0,
+                    itemDetails: []
+                };
+            }
+
+            const slots = group.codes || [];
+            const seenInGroup = new Set();
+            const itemDetails = [];
+            const brandSet = new Set();
+
+            for (let i = 0; i < 20; i++) {
+                const code = normalizeCode(slots[i]);
+                if (!code || seenInGroup.has(code)) continue;
+                seenInGroup.add(code);
+
+                const brand = getBrandByMaterial(code);
+                if (brand && brand !== "UNSPECIFIED BRAND") brandSet.add(brand);
+
+                const itemSiteMap = {};
+                TARGET_SITES.forEach(s => itemSiteMap[s] = 0);
+                let itemTotal = 0;
+                let desc = group.desc || "";
+
+                dbSoh.forEach(s => {
+                    if (normalizeCode(s.material) === code) {
+                        const siteUpper = normalizeCode(s.site);
+                        const qty = Number(s.unrestricted) || 0;
+                        if (s.desc && !desc) desc = s.desc;
+                        if (TARGET_SITES.includes(siteUpper) && qty > 0) {
+                            itemSiteMap[siteUpper] += qty;
+                            siteTotals[siteUpper] += qty;
+                            itemTotal += qty;
+                        }
+                    }
+                });
+
+                itemDetails.push({
+                    masterCode: inputCode,
+                    slot: i + 1,
+                    code,
+                    brand,
+                    desc: desc || "MATERIAL SAP",
+                    qty: itemTotal,
+                    siteBreakdown: itemSiteMap,
+                    isSearched: code === inputCode
+                });
+            }
+
+            const totalQty = TARGET_SITES.reduce((acc, s) => acc + siteTotals[s], 0);
+            return {
+                inputCode,
+                found: true,
+                group,
+                interchangeCount: itemDetails.length,
+                brands: Array.from(brandSet),
+                siteTotals,
+                totalQty,
+                itemDetails
+            };
+        }
+
+        function runMultiCodeAnalysis(codes) {
+            batchResults = codes.map(c => analyzeSingleMaterialGroup(c));
+            renderBatchResultsTable();
+            renderBatchAggregatedDashboard();
+
+            const readyCount = batchResults.filter(r => r.totalQty > 0).length;
+            showToast("success", "Analisa Multi-Material Selesai", `Memproses ${codes.length} kode material (${readyCount} berstatus Ready Stock di 10 Site).`);
+        }
+
+        function renderBatchResultsTable() {
+            const section = document.getElementById("batchResultSection");
+            const tbody = document.getElementById("batchTableBody");
+            const badge = document.getElementById("batchSummaryBadge");
+            const onlyReady = document.getElementById("batchOnlyReadyCheckbox")?.checked ?? true;
+
+            if (!section || !tbody) return;
+            section.classList.remove("hidden");
+
+            const filtered = onlyReady ? batchResults.filter(r => r.totalQty > 0) : batchResults;
+            const readyTotalCount = batchResults.filter(r => r.totalQty > 0).length;
+            if (badge) {
+                badge.textContent = `${readyTotalCount} Ready / ${batchResults.length} Input`;
+            }
+
+            const siteGrandTotals = {};
+            TARGET_SITES.forEach(s => siteGrandTotals[s] = 0);
+            let grandTotal = 0;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="17" class="py-6 text-center text-slate-400">Tidak ada kode material yang memiliki Ready Stock (Unrestricted &gt; 0) di 10 Site.</td></tr>`;
+            } else {
+                tbody.innerHTML = filtered.map((res, idx) => {
+                    TARGET_SITES.forEach(s => siteGrandTotals[s] += (res.siteTotals[s] || 0));
+                    grandTotal += res.totalQty;
+                    const brandText = res.brands.length > 0 ? res.brands.join(", ") : "-";
+
+                    const siteCells = TARGET_SITES.map(s => {
+                        const q = res.siteTotals[s] || 0;
+                        return `<td class="py-2 px-2 text-right font-mono ${q > 0 ? 'text-emerald-400 font-bold' : 'text-slate-600'}">${q > 0 ? formatNumber(q) : '-'}</td>`;
+                    }).join("");
+
+                    return `
+                        <tr class="hover:bg-slate-800/60 transition">
+                            <td class="py-2 px-2.5 font-mono text-slate-400">${idx + 1}</td>
+                            <td class="py-2 px-3 font-mono font-bold text-amber-300">${res.inputCode}</td>
+                            <td class="py-2 px-2.5 text-center font-mono text-slate-200">${res.interchangeCount}</td>
+                            <td class="py-2 px-2.5 text-center font-mono text-cyan-300">${res.brands.length}</td>
+                            <td class="py-2 px-3 text-cyan-300 font-medium max-w-[180px] truncate" title="${brandText}">${brandText}</td>
+                            ${siteCells}
+                            <td class="py-2 px-3 text-right font-mono font-extrabold text-emerald-400">${formatNumber(res.totalQty)}</td>
+                            <td class="py-2 px-3 text-center">
+                                <button type="button" onclick="inspectBatchRow('${res.inputCode}')" class="px-2.5 py-1 rounded bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/40 text-[11px] font-bold transition">
+                                    Detail 1–20
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join("");
+            }
+
+            TARGET_SITES.forEach((s, i) => {
+                const footCell = document.getElementById(`batchFootSite${i}`);
+                if (footCell) footCell.textContent = formatNumber(siteGrandTotals[s]);
+            });
+            const grandCell = document.getElementById("batchGrandTotalQty");
+            if (grandCell) grandCell.textContent = formatNumber(grandTotal);
+        }
+
+        function inspectBatchRow(code) {
+            executeSearch(code);
+            document.getElementById("interchangeGrid")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+
+        function renderBatchAggregatedDashboard() {
+            if (!batchResults || batchResults.length === 0) return;
+
+            selectedSingleCode = null;
+            currentInterchangeGroup = null;
+
+            const combinedSiteTotals = {};
+            TARGET_SITES.forEach(s => combinedSiteTotals[s] = 0);
+
+            const allItemDetails = [];
+            const allBrandsMap = {};
+            let totalInterchangeItems = 0;
+
+            batchResults.forEach(res => {
+                if (!res.found) return;
+                totalInterchangeItems += res.interchangeCount;
+                TARGET_SITES.forEach(s => combinedSiteTotals[s] += (res.siteTotals[s] || 0));
+
+                res.itemDetails.forEach(item => {
+                    allItemDetails.push(item);
+                    const b = item.brand || "UNSPECIFIED BRAND";
+                    if (!allBrandsMap[b]) allBrandsMap[b] = new Set();
+                    allBrandsMap[b].add(item.code);
+                });
+            });
+
+            currentAggregatedItems = allItemDetails;
+            const totalQty = TARGET_SITES.reduce((sum, s) => sum + combinedSiteTotals[s], 0);
+            const activeSitesCount = TARGET_SITES.filter(s => combinedSiteTotals[s] > 0).length;
+
+            // Top Site
+            let topSite = "-";
+            let topQty = 0;
+            TARGET_SITES.forEach(s => {
+                if (combinedSiteTotals[s] > topQty) {
+                    topQty = combinedSiteTotals[s];
+                    topSite = s;
+                }
+            });
+
+            const uniqueBrands = Object.keys(allBrandsMap).filter(b => b !== "UNSPECIFIED BRAND");
+            const readyItemsCount = allItemDetails.filter(it => it.qty > 0).length;
+            const emptyItemsCount = Math.max(0, allItemDetails.length - readyItemsCount);
+
+            document.getElementById("kpiTotalQty").textContent = formatNumber(totalQty);
+            document.getElementById("kpiActiveSites").textContent = `${activeSitesCount} / 10 Site`;
+            document.getElementById("kpiInterchangeCount").textContent = formatNumber(totalInterchangeItems);
+            document.getElementById("kpiInterchangeReadyBadge").textContent = `${formatNumber(readyItemsCount)} Ready`;
+            document.getElementById("kpiInterchangeEmptyBadge").textContent = `${formatNumber(emptyItemsCount)} Kosong`;
+            document.getElementById("kpiMasterCode").textContent = `${batchResults.length} Material`;
+            document.getElementById("kpiBrandCount").textContent = formatNumber(uniqueBrands.length);
+            document.getElementById("kpiPrimaryBrand").textContent = uniqueBrands[0] || "-";
+            document.getElementById("kpiTopSiteName").textContent = topSite;
+            document.getElementById("kpiTopSiteQty").textContent = `${formatNumber(topQty)} EA`;
+            document.getElementById("activeFilterLabel").textContent = `GABUNGAN ${batchResults.length} CODE MATERIAL`;
+
+            renderInterchangeMatrixFromItems(allItemDetails);
+            renderInterchangeChart(allItemDetails);
+            renderBrandList(allBrandsMap);
+            renderSiteCards(combinedSiteTotals, totalQty);
+            renderSiteChart(combinedSiteTotals);
+            renderDetailTable(allItemDetails, totalQty);
+        }
+
+        // =========================================================================
+        // 5. PENCARIAN SINGLE MATERIAL & RENDER DASHBOARD UTAMA
+        // =========================================================================
+        function executeSearch(rawCode) {
+            const code = normalizeCode(rawCode || document.getElementById("materialInput")?.value);
+            if (!code) {
+                showToast("error", "Kode Material Kosong", "Silakan masukkan 10-Digit Code Material terlebih dahulu.");
+                return;
+            }
+
+            const analysis = analyzeSingleMaterialGroup(code);
+            if (!analysis.found) {
+                showToast("error", "Material Tidak Ditemukan", `Kode "${code}" tidak ditemukan pada sheet INTERCHANGE (1–20), SOH ALL SITE, maupun BRAND.`);
+                return;
+            }
+
+            hideToast();
+            selectedSingleCode = null;
+            currentInterchangeGroup = analysis.group;
+            currentAggregatedItems = analysis.itemDetails;
+
+            renderDashboard(analysis);
+        }
+
+        function renderDashboard(analysis) {
+            const { inputCode, itemDetails, siteTotals, totalQty } = analysis;
+            const activeSitesCount = TARGET_SITES.filter(s => siteTotals[s] > 0).length;
+
+            // Hitung Brand Unik
+            const brandMap = {};
+            itemDetails.forEach(item => {
+                const b = item.brand || "UNSPECIFIED BRAND";
+                if (!brandMap[b]) brandMap[b] = new Set();
+                brandMap[b].add(item.code);
+            });
+
+            const uniqueBrands = Object.keys(brandMap).filter(b => b !== "UNSPECIFIED BRAND");
+            let topSite = "-";
+            let topQty = 0;
+            TARGET_SITES.forEach(s => {
+                if (siteTotals[s] > topQty) {
+                    topQty = siteTotals[s];
+                    topSite = s;
+                }
+            });
+
+            const readyItemsCount = itemDetails.filter(it => it.qty > 0).length;
+            const emptyItemsCount = Math.max(0, itemDetails.length - readyItemsCount);
+
+            document.getElementById("kpiTotalQty").textContent = formatNumber(totalQty);
+            document.getElementById("kpiActiveSites").textContent = `${activeSitesCount} / 10 Site`;
+            document.getElementById("kpiInterchangeCount").textContent = formatNumber(itemDetails.length);
+            document.getElementById("kpiInterchangeReadyBadge").textContent = `${formatNumber(readyItemsCount)} Ready`;
+            document.getElementById("kpiInterchangeEmptyBadge").textContent = `${formatNumber(emptyItemsCount)} Kosong`;
+            document.getElementById("kpiMasterCode").textContent = inputCode;
+            document.getElementById("kpiBrandCount").textContent = formatNumber(uniqueBrands.length);
+            document.getElementById("kpiPrimaryBrand").textContent = uniqueBrands[0] || getBrandByMaterial(inputCode);
+            document.getElementById("kpiTopSiteName").textContent = topSite;
+            document.getElementById("kpiTopSiteQty").textContent = `${formatNumber(topQty)} EA`;
+            document.getElementById("activeFilterLabel").textContent = `SEMUA INTERCHANGE (${inputCode})`;
+
+            renderInterchangeMatrixFromItems(itemDetails);
+            renderInterchangeChart(itemDetails);
+            renderBrandList(brandMap);
+            renderSiteCards(siteTotals, totalQty);
+            renderSiteChart(siteTotals);
+            renderDetailTable(itemDetails, totalQty);
+        }
+
+        function refreshCurrentMatrixView() {
+            if (currentAggregatedItems) {
+                renderInterchangeMatrixFromItems(currentAggregatedItems);
+                renderInterchangeChart(currentAggregatedItems);
+            }
+        }
+
+        function renderInterchangeMatrixFromItems(items) {
+            const grid = document.getElementById("interchangeGrid");
+            const summaryPill = document.getElementById("interchangeSummaryPill");
+            if (!grid) return;
+
+            const readyCount = items.filter(it => it.qty > 0).length;
+            if (summaryPill) {
+                summaryPill.textContent = `Total: ${items.length} Item (${readyCount} Ready)`;
+            }
+
+            const onlyReady = document.getElementById("onlyReadyStockToggle")?.checked ?? true;
+            const displayItems = onlyReady ? items.filter(it => it.qty > 0) : items;
+
+            if (displayItems.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full py-10 text-center text-slate-400 text-xs bg-mining-950/50 rounded-xl border border-dashed border-slate-700">
+                        Tidak ada item interchange berstatus Ready Stock (Unrestricted &gt; 0) pada pencarian ini.
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = displayItems.map(item => {
+                const isSelected = selectedSingleCode === item.code;
+                const isReady = item.qty > 0;
+                const activeSitesText = TARGET_SITES
+                    .filter(s => (item.siteBreakdown?.[s] || 0) > 0)
+                    .map(s => `${s}: ${item.siteBreakdown[s]}`)
+                    .join(", ");
+
+                return `
+                    <div onclick="toggleSingleCodeFilter('${item.code}')" 
+                         class="cursor-pointer rounded-xl p-3.5 border transition-all flex flex-col justify-between ${
+                            isSelected 
+                                ? 'bg-amber-500/15 border-amber-400 ring-2 ring-amber-400/40' 
+                                : isReady 
+                                    ? 'bg-mining-950/80 border-slate-700/90 hover:border-emerald-500/60' 
+                                    : 'bg-mining-950/40 border-slate-800/80 opacity-75 hover:opacity-100'
+                         }">
+                        <div>
+                            <div class="flex items-center justify-between gap-1 mb-2">
+                                <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono text-[10px] font-bold">Slot #${item.slot}</span>
+                                ${isReady 
+                                    ? `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-mono text-[10px] font-extrabold">${formatNumber(item.qty)} EA</span>` 
+                                    : `<span class="text-[10px] font-mono text-slate-500">0 EA</span>`
+                                }
+                            </div>
+                            <div class="font-mono font-extrabold text-sm text-white tracking-wide">${item.code}</div>
+                            <div class="text-[11px] text-slate-400 truncate mt-0.5" title="${item.desc}">${item.desc}</div>
+                        </div>
+
+                        <div class="mt-3 pt-2 border-t border-slate-800/80 space-y-1">
+                            <div class="flex items-center justify-between gap-1">
+                                <span class="text-[11px] font-bold text-cyan-400 truncate">${item.brand}</span>
+                                ${item.isSearched ? `<span class="px-1.5 py-0.2 rounded bg-sky-500/20 text-sky-300 text-[9px] font-bold">INPUT</span>` : ''}
+                            </div>
+                            ${activeSitesText ? `<div class="text-[10px] text-emerald-400 truncate" title="${activeSitesText}"><i class="fa-solid fa-location-dot mr-1"></i>${activeSitesText}</div>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function toggleSingleCodeFilter(code) {
+            if (!currentAggregatedItems) return;
+
+            if (selectedSingleCode === code) {
+                resetItemFilter();
+                return;
+            }
+
+            selectedSingleCode = code;
+            const filteredItems = currentAggregatedItems.filter(it => it.code === code);
+            const siteTotals = {};
+            TARGET_SITES.forEach(s => siteTotals[s] = 0);
+
+            filteredItems.forEach(it => {
+                TARGET_SITES.forEach(s => {
+                    siteTotals[s] += (it.siteBreakdown?.[s] || 0);
+                });
+            });
+
+            const totalQty = TARGET_SITES.reduce((acc, s) => acc + siteTotals[s], 0);
+            document.getElementById("activeFilterLabel").textContent = `ITEM SPESIFIK: ${code}`;
+
+            renderInterchangeMatrixFromItems(currentAggregatedItems);
+            renderSiteCards(siteTotals, totalQty);
+            renderSiteChart(siteTotals);
+            renderDetailTable(filteredItems, totalQty);
+        }
+
+        function resetItemFilter() {
+            if (!currentAggregatedItems) return;
+            selectedSingleCode = null;
+
+            const siteTotals = {};
+            TARGET_SITES.forEach(s => siteTotals[s] = 0);
+            currentAggregatedItems.forEach(it => {
+                TARGET_SITES.forEach(s => {
+                    siteTotals[s] += (it.siteBreakdown?.[s] || 0);
+                });
+            });
+
+            const totalQty = TARGET_SITES.reduce((acc, s) => acc + siteTotals[s], 0);
+            document.getElementById("activeFilterLabel").textContent = currentInterchangeGroup
+                ? `SEMUA INTERCHANGE (${currentInterchangeGroup.master})`
+                : `GABUNGAN SEMUA INTERCHANGE`;
+
+            renderInterchangeMatrixFromItems(currentAggregatedItems);
+            renderSiteCards(siteTotals, totalQty);
+            renderSiteChart(siteTotals);
+            renderDetailTable(currentAggregatedItems, totalQty);
+        }
+
+        function renderBrandList(brandMap) {
+            const container = document.getElementById("brandListContainer");
+            const footerBadge = document.getElementById("brandFooterBadge");
+            if (!container) return;
+
+            const entries = Object.entries(brandMap);
+            const validBrandCount = entries.filter(([b]) => b !== "UNSPECIFIED BRAND").length;
+            if (footerBadge) footerBadge.textContent = `${validBrandCount} Brand`;
+
+            if (entries.length === 0) {
+                container.innerHTML = `<div class="text-xs text-slate-400 text-center py-6">Tidak ada data brand terdeteksi.</div>`;
+                return;
+            }
+
+            container.innerHTML = entries.map(([brand, codesSet]) => {
+                const codes = Array.from(codesSet);
+                return `
+                    <div class="bg-mining-950/70 border border-slate-800 rounded-xl p-3 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                                <span class="font-bold text-xs text-white">${brand}</span>
+                            </div>
+                            <span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-mono text-[10px] font-bold">
+                                ${codes.length} Item
+                            </span>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            ${codes.map(c => `<span class="px-2 py-0.5 rounded bg-mining-800 border border-slate-700 font-mono text-[10px] text-slate-300">${c}</span>`).join("")}
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function renderSiteCards(siteTotals, grandTotal) {
+            const grid = document.getElementById("siteCardsGrid");
+            if (!grid) return;
+
+            grid.innerHTML = TARGET_SITES.map(site => {
+                const qty = siteTotals[site] || 0;
+                const pct = grandTotal > 0 ? Math.round((qty / grandTotal) * 100) : 0;
+                const hasStock = qty > 0;
+
+                return `
+                    <div class="rounded-xl p-3.5 border transition ${
+                        hasStock 
+                            ? 'bg-mining-950/90 border-emerald-500/40 shadow-sm' 
+                            : 'bg-mining-950/40 border-slate-800/80 opacity-65'
+                    }">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-[11px] font-extrabold tracking-wide ${hasStock ? 'text-amber-300' : 'text-slate-400'} truncate" title="${site}">${site}</span>
+                            <span class="text-[10px] font-mono ${hasStock ? 'text-emerald-400' : 'text-slate-500'}">${pct}%</span>
+                        </div>
+                        <div class="mt-2 flex items-baseline gap-1.5">
+                            <span class="text-xl font-extrabold font-mono ${hasStock ? 'text-white' : 'text-slate-500'}">${formatNumber(qty)}</span>
+                            <span class="text-[10px] text-slate-400">EA</span>
+                        </div>
+                        <div class="mt-2 w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                            <div class="h-full rounded-full ${hasStock ? 'bg-emerald-400' : 'bg-slate-700'}" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function renderDetailTable(items, totalQty) {
+            const tbody = document.getElementById("detailTableBody");
+            const totalCell = document.getElementById("tableTotalQty");
+            if (!tbody) return;
+
+            if (!items || items.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">Tidak ada rincian stok.</td></tr>`;
+            } else {
+                tbody.innerHTML = items.map(item => `
+                    <tr class="hover:bg-slate-800/50 transition">
+                        <td class="py-2 px-3 font-mono font-bold text-amber-400">#${item.slot}</td>
+                        <td class="py-2 px-3 font-mono font-bold text-white">${item.code}</td>
+                        <td class="py-2 px-3">
+                            <span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-semibold text-[10px]">${item.brand}</span>
+                        </td>
+                        <td class="py-2 px-3 text-slate-300 max-w-[200px] truncate" title="${item.desc}">${item.desc}</td>
+                        <td class="py-2 px-3 text-right font-mono font-bold ${item.qty > 0 ? 'text-emerald-400' : 'text-slate-500'}">${formatNumber(item.qty)}</td>
+                    </tr>
+                `).join("");
+            }
+
+            if (totalCell) totalCell.textContent = formatNumber(totalQty);
+        }
+
+        function renderInterchangeChart(items) {
+            const canvas = document.getElementById("interchangeItemChart");
+            const countLabel = document.getElementById("interchangeChartCountLabel");
+            if (!canvas) return;
+
+            const readyCount = items.filter(it => it.qty > 0).length;
+            if (countLabel) {
+                countLabel.textContent = `Total ${items.length} Item Interchange • ${readyCount} Item Ready Stock`;
+            }
+
+            const ctx = canvas.getContext("2d");
+            const isLight = currentThemeMode === "light";
+
+            if (interchangeChartInstance) {
+                interchangeChartInstance.destroy();
+            }
+
+            const labels = items.map(it => `#${it.slot} • ${it.code}`);
+            const dataValues = items.map(it => it.qty || 0);
+
+            const interchangeBarLabelsPlugin = {
+                id: 'interchangeBarLabels',
+                afterDatasetsDraw(chart, args, pluginOptions) {
+                    const { ctx: c } = chart;
+                    const light = pluginOptions.lightMode;
+                    c.save();
+                    c.font = "700 11px 'JetBrains Mono', monospace";
+                    c.textAlign = "center";
+                    c.textBaseline = "bottom";
+
+                    const meta = chart.getDatasetMeta(0);
+                    meta.data.forEach((bar, index) => {
+                        const val = chart.data.datasets[0].data[index] || 0;
+                        c.fillStyle = val > 0
+                            ? (light ? "#0e7490" : "#22d3ee")
+                            : (light ? "#94a3b8" : "#64748b");
+                        c.fillText(`${formatNumber(val)} EA`, bar.x, bar.y - 5);
+                    });
+                    c.restore();
+                }
+            };
+
+            interchangeChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'QTY Ready Stock (10 Site)',
+                        data: dataValues,
+                        backgroundColor: dataValues.map(v => v > 0
+                            ? (isLight ? 'rgba(8, 145, 178, 0.88)' : 'rgba(6, 182, 212, 0.85)')
+                            : (isLight ? 'rgba(203, 213, 225, 0.55)' : 'rgba(51, 65, 85, 0.35)')),
+                        borderColor: dataValues.map(v => v > 0
+                            ? (isLight ? '#0e7490' : '#22d3ee')
+                            : (isLight ? '#cbd5e1' : '#334155')),
+                        borderWidth: 1,
+                        borderRadius: 6,
+                        hoverBackgroundColor: '#10b981'
+                    }]
+                },
+                plugins: [interchangeBarLabelsPlugin],
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: {
+                        padding: {
+                            top: 22
+                        }
+                    },
+                    onClick: (evt, elements) => {
+                        if (elements && elements.length > 0) {
+                            const idx = elements[0].index;
+                            const clickedItem = items[idx];
+                            if (clickedItem) {
+                                toggleSingleCodeFilter(clickedItem.code);
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        interchangeBarLabels: {
+                            lightMode: isLight
+                        },
+                        tooltip: {
+                            backgroundColor: isLight ? '#ffffff' : '#0f172a',
+                            titleColor: isLight ? '#0e7490' : '#22d3ee',
+                            bodyColor: isLight ? '#0f172a' : '#f8fafc',
+                            borderColor: isLight ? '#cbd5e1' : '#334155',
+                            borderWidth: 1,
+                            padding: 10,
+                            callbacks: {
+                                afterLabel: function(context) {
+                                    const item = items[context.dataIndex];
+                                    return item ? [`Brand: ${item.brand}`, `Desc: ${item.desc}`] : [];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: isLight ? '#334155' : '#94a3b8', font: { size: 10, weight: 'bold' }, maxRotation: 35, minRotation: 15 },
+                            grid: { display: false }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: isLight ? '#334155' : '#94a3b8', font: { size: 11 } },
+                            grid: { color: isLight ? 'rgba(148, 163, 184, 0.35)' : 'rgba(51, 65, 85, 0.4)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderSiteChart(siteTotals) {
+            const ctx = document.getElementById("siteStockChart").getContext("2d");
+            const labels = TARGET_SITES;
+            const dataValues = TARGET_SITES.map(s => siteTotals[s] || 0);
+            const isLight = currentThemeMode === "light";
+
+            if (siteChartInstance) {
+                siteChartInstance.destroy();
+            }
+
+            // Custom plugin untuk menampilkan angka QTY di atas setiap batang grafik
+            const barValueLabelsPlugin = {
+                id: 'barValueLabels',
+                afterDatasetsDraw(chart, args, pluginOptions) {
+                    const { ctx: c } = chart;
+                    const light = pluginOptions.lightMode;
+                    c.save();
+                    c.font = "700 11px 'JetBrains Mono', monospace";
+                    c.textAlign = "center";
+                    c.textBaseline = "bottom";
+
+                    const meta = chart.getDatasetMeta(0);
+                    meta.data.forEach((bar, index) => {
+                        const val = chart.data.datasets[0].data[index] || 0;
+                        c.fillStyle = val > 0
+                            ? (light ? "#047857" : "#34d399")
+                            : (light ? "#94a3b8" : "#64748b");
+                        c.fillText(formatNumber(val), bar.x, bar.y - 5);
+                    });
+                    c.restore();
+                }
+            };
+
+            siteChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Ready Stock Unrestricted (EA)',
+                        data: dataValues,
+                        backgroundColor: dataValues.map(v => v > 0 ? (isLight ? 'rgba(217, 119, 6, 0.88)' : 'rgba(245, 158, 11, 0.85)') : (isLight ? 'rgba(203, 213, 225, 0.5)' : 'rgba(51, 65, 85, 0.3)')),
+                        borderColor: dataValues.map(v => v > 0 ? (isLight ? '#b45309' : '#fbbf24') : (isLight ? '#cbd5e1' : '#334155')),
+                        borderWidth: 1,
+                        borderRadius: 6,
+                        hoverBackgroundColor: '#10b981'
+                    }]
+                },
+                plugins: [barValueLabelsPlugin],
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: {
+                        padding: {
+                            top: 22
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        barValueLabels: {
+                            lightMode: isLight
+                        },
+                        tooltip: {
+                            backgroundColor: isLight ? '#ffffff' : '#0f172a',
+                            titleColor: isLight ? '#b45309' : '#fbbf24',
+                            bodyColor: isLight ? '#0f172a' : '#f8fafc',
+                            borderColor: isLight ? '#cbd5e1' : '#334155',
+                            borderWidth: 1,
+                            padding: 10
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: isLight ? '#334155' : '#94a3b8', font: { size: 10, weight: 'bold' }, maxRotation: 45, minRotation: 30 },
+                            grid: { display: false }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: isLight ? '#334155' : '#94a3b8', font: { size: 11 } },
+                            grid: { color: isLight ? 'rgba(148, 163, 184, 0.35)' : 'rgba(51, 65, 85, 0.4)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // =========================================================================
+        // 7. UTILITY HELPERS & INISIALISASI SAAT HALAMAN DIMUAT
+        // =========================================================================
+        function normalizeCode(val) {
+            if (val === null || val === undefined) return "";
+            return String(val).trim().toUpperCase();
+        }
+
+        function formatNumber(num) {
+            return Number(num || 0).toLocaleString("id-ID");
+        }
+
+        function populateDatalist() {
+            const datalist = document.getElementById("materialSuggestions");
+            if (!datalist) return;
+            const codes = getAllKnownCodes();
+            datalist.innerHTML = codes.slice(0, 500).map(c => `<option value="${c}"></option>`).join("");
+        }
+
+        function buildSapSelectionGrid() {
+            const container = document.getElementById("sapGridRowsContainer");
+            if (!container) return;
+            let html = "";
+            for (let i = 0; i < 50; i++) {
+                html += `
+                    <div id="sap-row-${i}" class="grid grid-cols-[44px_1fr_38px] items-center hover:bg-slate-700/40 transition">
+                        <div class="py-1 px-2 text-center border-r border-slate-600">
+                            <span id="sap-status-${i}" class="inline-block w-5 h-5 leading-5 rounded bg-slate-800 border border-slate-600 text-[11px] font-mono font-bold text-emerald-400"></span>
+                        </div>
+                        <div class="border-r border-slate-600">
+                            <input
+                                type="text"
+                                id="sap-cell-${i}"
+                                list="materialSuggestions"
+                                placeholder="${i === 0 ? 'Ketik / Paste kode material...' : ''}"
+                                oninput="onSapCellInput(${i})"
+                                onkeydown="onSapCellKeyDown(event, ${i})"
+                                onpaste="onSapCellPaste(event, ${i})"
+                                autocomplete="off"
+                                class="sap-cell-input w-full px-3 py-1 bg-transparent text-white font-mono text-xs focus:bg-sky-500/20 focus:outline-none"
+                            >
+                        </div>
+                        <div class="py-1 px-1 text-center">
+                            <button type="button" id="sap-clip-${i}" onclick="pasteFromClipboardToSapGrid(${i})" title="Paste dari Clipboard mulai baris ${i + 1}" class="w-6 h-6 rounded bg-slate-800 hover:bg-sky-500/20 border border-slate-600 text-sky-400 text-[10px] inline-flex items-center justify-center transition">
+                                <i class="fa-regular fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+            container.innerHTML = html;
+        }
+
+        function toggleModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) modal.classList.toggle("hidden");
+        }
+
+        function showToast(type, title, message) {
+            const banner = document.getElementById("toastBanner");
+            const icon = document.getElementById("toastIcon");
+            const titleEl = document.getElementById("toastTitle");
+            const msgEl = document.getElementById("toastMessage");
+            if (!banner) return;
+
+            banner.classList.remove("hidden", "bg-emerald-950/90", "border-emerald-500/50", "text-emerald-200", "bg-rose-950/90", "border-rose-500/50", "text-rose-200", "bg-sky-950/90", "border-sky-500/50", "text-sky-200");
+
+            if (type === "success") {
+                banner.classList.add("bg-emerald-950/90", "border-emerald-500/50", "text-emerald-200");
+                if (icon) icon.className = "fa-solid fa-circle-check text-lg text-emerald-400";
+            } else if (type === "error") {
+                banner.classList.add("bg-rose-950/90", "border-rose-500/50", "text-rose-200");
+                if (icon) icon.className = "fa-solid fa-triangle-exclamation text-lg text-rose-400";
+            } else {
+                banner.classList.add("bg-sky-950/90", "border-sky-500/50", "text-sky-200");
+                if (icon) icon.className = "fa-solid fa-circle-info text-lg text-sky-400";
+            }
+
+            if (titleEl) titleEl.textContent = title;
+            if (msgEl) msgEl.textContent = message;
+        }
+
+        function hideToast() {
+            document.getElementById("toastBanner")?.classList.add("hidden");
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Terapkan tema tersimpan sejak awal agar loading screen selaras dengan Mode Siang / Malam
+            setThemeMode(currentThemeMode);
+
+            const timerText = document.getElementById('loader-timer');
+            const progressText = document.getElementById('loader-progress-text');
+            const loaderContainer = document.getElementById('global-loader');
+            
+            let startTime = Date.now();
+            let isFinished = false;
+
+            // 1. Menjalankan Hitungan Detik (Timer real-time dengan presisi desimal)
+            const loadInterval = setInterval(() => {
+                if (isFinished) {
+                    clearInterval(loadInterval);
+                    return;
+                }
+                const elapsed = (Date.now() - startTime) / 1000;
+                if (timerText) timerText.textContent = `${elapsed.toFixed(1)}s`;
+            }, 100);
+
+            // 2. Simulasi Progress 0% ke 100%
+            let currentProgress = 0;
+            const progressInterval = setInterval(() => {
+                currentProgress += Math.floor(Math.random() * 15) + 5;
+                
+                if (currentProgress >= 100) {
+                    currentProgress = 100;
+                    isFinished = true;
+                    
+                    if (progressText) progressText.textContent = `100%`;
+                    
+                    const finalElapsed = (Date.now() - startTime) / 1000;
+                    if (timerText) timerText.textContent = `${finalElapsed.toFixed(1)}s`;
+                    
+                    clearInterval(progressInterval);
+                    clearInterval(loadInterval);
+                    
+                    setTimeout(() => {
+                        if (loaderContainer) {
+                            loaderContainer.classList.add('opacity-0');
+                            setTimeout(() => loaderContainer.classList.add('hidden'), 500);
+                        }
+                    }, 300);
+                } else {
+                    if (progressText) progressText.textContent = `${currentProgress}%`;
+                }
+            }, 300);
+        });
+
+        window.onload = function() {
+            setThemeMode(currentThemeMode);
+            populateDatalist();
+            buildSapSelectionGrid();
+            quickFill("3000000028");
+        };
+    </script>
+</body>
+</html>
