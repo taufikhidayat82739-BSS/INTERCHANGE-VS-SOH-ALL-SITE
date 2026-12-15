@@ -6132,7 +6132,7 @@
                 if (cells.some(c => c === "UNRESTRICTED" || c === "UNRESTRICTED USE") && cells.some(c => c.includes("MATERIAL") || c === "MATNR")) {
                     return "SOH";
                 }
-                if (cells.some(c => c === "BRAND" || c === "MEREK" || c === "OEM") && cells.some(c => c.includes("MATERIAL") || c === "MATNR")) {
+                if (cells.some(c => c === "BRAND" || c === "BRAND TYPE" || c === "MEREK" || c === "OEM") && cells.some(c => c.includes("MATERIAL") || c === "MATNR")) {
                     return "BRAND";
                 }
             }
@@ -6251,7 +6251,8 @@
                     let descIdx = headers.findIndex(h => h.includes("DESC") || h.includes("MAKTX"));
                     if (descIdx === -1) descIdx = 1;
 
-                    let brandIdx = headers.findIndex(h => h === "BRAND" || h === "MEREK" || h === "OEM");
+                    let brandIdx = headers.findIndex(h => h === "BRAND" || h === "BRAND TYPE" || h === "MEREK" || h === "OEM");
+                    if (brandIdx === -1) brandIdx = headers.findIndex(h => h.includes("BRAND") && !h.includes("TYPE BRAND"));
                     if (brandIdx === -1) brandIdx = 6;
 
                     for (let r = headerRowIdx + 1; r < matrix.length; r++) {
@@ -6378,6 +6379,7 @@
         const DEFAULT_DRIVE_FOLDER_ID = "1xYzDOwKSs7AHPKBXYSWtCiXKNqzUu-XC";
         let autoSyncTimer = null;
         let lastSyncCheckMs = 0;
+        let isSyncInFlight = false;
 
         function extractDriveFolderId(raw) {
             const val = String(raw || "").trim();
@@ -6477,6 +6479,8 @@
         }
 
         async function syncFromGoogleDrive(forceFresh = false) {
+            if (isSyncInFlight) return;
+            isSyncInFlight = true;
             const folderId = getActiveDriveFolderId();
             updateFolderLabels(folderId);
             lastSyncCheckMs = Date.now();
@@ -6561,6 +6565,8 @@
                 if (forceFresh) {
                     showToast("Sinkronisasi GDrive Gagal", err.message, "error");
                 }
+            } finally {
+                isSyncInFlight = false;
             }
         }
 

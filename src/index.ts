@@ -380,6 +380,7 @@ export default {
         }
 
         const uploaded = await uploadRes.json();
+        ctx.waitUntil(caches.default.delete(new Request(`https://drive-manifest.internal/${folderId}`)));
         return jsonResponse({ ok: true, file: uploaded }, 201);
       } catch (err) {
         const message = err instanceof Error ? err.message : "Unknown Drive upload error";
