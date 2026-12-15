@@ -10,6 +10,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <!-- Chart.js for Mining Analytics Visualization -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- html2canvas for 1-Click Ultra-Premium Dashboard Image Copy (WhatsApp) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <!-- Font Awesome & Google Fonts (Inter + JetBrains Mono) -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
@@ -890,8 +892,8 @@
                     <button type="button" onclick="copyWhatsAppReport()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 px-3.5 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 shadow-md shadow-amber-500/15">
                         <i class="fa-regular fa-copy"></i> Copy Teks WA
                     </button>
-                    <button type="button" onclick="openWhatsAppShare()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-emerald-600/20">
-                        <i class="fa-brands fa-whatsapp text-sm"></i> Share ke WA
+                    <button type="button" id="btnCopyDashImg" onclick="copyDashboardImageToClipboard()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-emerald-600/20" title="Salin gambar dashboard (PNG) ke clipboard untuk langsung Paste (Ctrl+V) di Grup WhatsApp">
+                        <i class="fa-solid fa-camera"></i> Copy Gambar Dashboard
                     </button>
                 </div>
             </div>
@@ -5360,15 +5362,15 @@
                     listEl.innerHTML = filteredBrands.slice(0, 25).map((b, idx) => {
                         const originBadge =
                             b.origin === "CHINA"
-                                ? `<span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 text-[9px] font-bold">CHINA</span>`
+                                ? `<span class="shrink-0 whitespace-nowrap px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 text-[9px] font-bold">CHINA</span>`
                                 : b.origin === "NON CHINA"
-                                ? `<span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 text-[9px] font-bold">NON CHINA</span>`
-                                : `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 text-[9px]">UMUM</span>`;
+                                ? `<span class="shrink-0 whitespace-nowrap px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 text-[9px] font-bold">NON CHINA</span>`
+                                : `<span class="shrink-0 whitespace-nowrap px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 text-[9px]">UMUM</span>`;
                         return `
                             <div class="bg-mining-900/90 border border-slate-800/90 rounded-lg px-2.5 py-2 flex items-center justify-between gap-2">
-                                <div class="min-w-0">
+                                <div class="min-w-0 flex-1">
                                     <div class="flex items-center gap-1.5">
-                                        <span class="text-[10px] font-mono text-slate-500">#${idx + 1}</span>
+                                        <span class="text-[10px] font-mono text-slate-500 shrink-0">#${idx + 1}</span>
                                         <span class="font-bold text-white truncate">${b.brand}</span>
                                         ${originBadge}
                                     </div>
@@ -5385,6 +5387,13 @@
 
             if (typeof Chart === "undefined") return;
 
+            const isLightMode = document.documentElement.classList.contains("light");
+            const chartLegendColor = isLightMode ? "#1e293b" : "#cbd5e1";
+            const chartTickColor = isLightMode ? "#475569" : "#94a3b8";
+            const chartLabelColor = isLightMode ? "#0f172a" : "#e2e8f0";
+            const chartGridColor = isLightMode ? "rgba(15, 23, 42, 0.08)" : "rgba(148, 163, 184, 0.1)";
+            const doughnutBorderColor = isLightMode ? "#ffffff" : "#0f172a";
+
             const originCanvas = document.getElementById("popOriginChart");
             if (originCanvas) {
                 if (popOriginChartInstance) popOriginChartInstance.destroy();
@@ -5400,7 +5409,7 @@
                                 originStats["NON CHINA"].intSkus
                             ],
                             backgroundColor: ["#f43f5e", "#0ea5e9", "#fbbf24", "#10b981"],
-                            borderColor: "#0f172a",
+                            borderColor: doughnutBorderColor,
                             borderWidth: 2,
                             hoverOffset: 6
                         }]
@@ -5412,7 +5421,7 @@
                         plugins: {
                             legend: {
                                 position: "bottom",
-                                labels: { color: "#cbd5e1", boxWidth: 10, font: { size: 10 } }
+                                labels: { color: chartLegendColor, boxWidth: 10, font: { size: 10, weight: "600" } }
                             }
                         }
                     }
@@ -5449,16 +5458,16 @@
                         plugins: {
                             legend: {
                                 position: "top",
-                                labels: { color: "#cbd5e1", boxWidth: 10, font: { size: 10 } }
+                                labels: { color: chartLegendColor, boxWidth: 10, font: { size: 10, weight: "600" } }
                             }
                         },
                         scales: {
                             x: {
-                                ticks: { color: "#94a3b8", font: { size: 10 } },
-                                grid: { color: "rgba(148, 163, 184, 0.1)" }
+                                ticks: { color: chartTickColor, font: { size: 10 } },
+                                grid: { color: chartGridColor }
                             },
                             y: {
-                                ticks: { color: "#e2e8f0", font: { size: 10, weight: "bold" } },
+                                ticks: { color: chartLabelColor, font: { size: 10, weight: "bold" } },
                                 grid: { display: false }
                             }
                         }
@@ -5587,11 +5596,54 @@ ${topBrandLines}
             }
         }
 
-        function openWhatsAppShare() {
-            const box = document.getElementById("waSharePreview");
-            const text = box?.value?.trim() || "";
-            if (!text) return;
-            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+        async function copyDashboardImageToClipboard() {
+            const targetEl = document.getElementById("populationAnalyticsSection");
+            const btn = document.getElementById("btnCopyDashImg");
+            if (!targetEl) return;
+            if (typeof html2canvas === "undefined") {
+                showToast("Library Gambar Belum Siap", "Muat ulang halaman lalu coba kembali.", "warning");
+                return;
+            }
+
+            const origHtml = btn ? btn.innerHTML : "";
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Menangkap Gambar...`;
+            }
+
+            try {
+                const isLight = document.documentElement.classList.contains("light");
+                const canvas = await html2canvas(targetEl, {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: isLight ? "#f8fafc" : "#090d16",
+                    logging: false
+                });
+
+                const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+                if (!blob) throw new Error("Gagal membuat file PNG.");
+
+                if (navigator.clipboard && window.ClipboardItem) {
+                    await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+                    showToast("Gambar Dashboard Tersalin!", "Langsung tekan Ctrl+V (Paste) di Grup WhatsApp untuk mengirim gambar dashboard ultra-premium.", "success");
+                } else {
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `Dashboard_MB52_Interchange_${new Date().toISOString().slice(0, 10)}.png`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    showToast("Gambar Dashboard Diunduh", "Browser tidak mendukung copy gambar langsung; file PNG berhasil diunduh.", "info");
+                }
+            } catch (err) {
+                console.error("Copy image error:", err);
+                showToast("Gagal Salin Gambar", err.message || "Pastikan izin clipboard browser aktif.", "error");
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                }
+            }
         }
 
         function getBrandByMaterial(code) {
@@ -5655,6 +5707,7 @@ ${topBrandLines}
             if (currentAnalysis) {
                 renderDashboard(currentAnalysis);
             }
+            renderGlobalPopulationDashboard();
         }
 
         // =========================================================================
