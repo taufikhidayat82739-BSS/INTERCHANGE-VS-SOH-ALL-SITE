@@ -398,10 +398,10 @@
                         <div class="inline-flex items-center gap-2 text-amber-400 text-xs font-bold uppercase tracking-wider">
                             <i class="fa-solid fa-magnifying-glass-chart"></i> Jendela Kerja SAP Material Selection
                         </div>
-                        <h2 class="text-lg sm:text-xl font-bold text-white mt-0.5">Pencarian Code Material (Sumber: INTERCHANGE 1 – 20)</h2>
+                        <h2 class="text-lg sm:text-xl font-bold text-white mt-0.5">Pencarian Code Material &amp; Part Number (INTERCHANGE 1 – 20)</h2>
                     </div>
                     <p class="text-xs text-slate-400">
-                        Sumber pencarian: <span class="text-amber-300 font-semibold">INTERCHANGE 1 s/d INTERCHANGE 20</span> • Isi <span class="text-slate-200 font-semibold">Material</span>, <span class="text-amber-300 font-semibold">to</span>, atau <span class="text-sky-400 font-semibold">Multiple Selection</span> (50 baris).
+                        Sumber pencarian: <span class="text-amber-300 font-semibold">Code Material / Part Number</span> pada <span class="text-slate-200 font-semibold">INTERCHANGE 1 s/d 20</span> • <span class="text-sky-400 font-semibold">Multiple Selection</span> (50 baris).
                     </p>
                 </div>
 
@@ -417,7 +417,7 @@
                                     type="text" 
                                     id="materialInput" 
                                     list="materialSuggestions"
-                                    placeholder="Ketik / Pilih Sheet Interchange..."
+                                    placeholder="Ketik Code Material / Part No..."
                                     autocomplete="off"
                                     onfocus="openInterchangePicker('materialInput')"
                                     oninput="handleLiveInterchangeInput(this.value)"
@@ -445,7 +445,7 @@
                                             <input 
                                                 type="text" 
                                                 id="interchangeDropdownSearch" 
-                                                placeholder="Filter kode material / brand / deskripsi..."
+                                                placeholder="Filter kode material / part number / brand / deskripsi..."
                                                 oninput="renderInterchangePickerList(this.value)"
                                                 class="w-full px-2.5 py-1 bg-mining-900 border border-slate-700 focus:border-amber-400 rounded text-xs font-mono text-white focus:outline-none"
                                             >
@@ -5117,7 +5117,12 @@
         let fastBrandByCanonical = new Map();
         let fastSohByCanonical = new Map();
         let fastInterchangeByCanonical = new Map();
+        let fastMatByPartNoKey = new Map();
         let fastPickerCatalog = [];
+
+        function normalizePartNoKey(raw) {
+            return String(raw || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+        }
         let popOriginChartInstance = null;
         let popBrandChartInstance = null;
         let activePopOriginFilter = "ALL";
@@ -5134,17 +5139,34 @@
 
         function rebuildFastIndexes() {
             fastBrandByCanonical = new Map();
+            fastMatByPartNoKey = new Map();
+            const addPartNoMapping = (partNoRaw, matCode) => {
+                const pKey = normalizePartNoKey(partNoRaw);
+                if (!pKey || !matCode) return;
+                let list = fastMatByPartNoKey.get(pKey);
+                if (!list) {
+                    list = [];
+                    fastMatByPartNoKey.set(pKey, list);
+                }
+                if (!list.includes(matCode)) list.push(matCode);
+            };
+
             Object.keys(dbBrandCatalog).forEach(k => {
                 const cKey = canonicalMaterialKey(k);
                 if (!cKey) return;
                 const entry = dbBrandCatalog[k];
+                const partNo = String(entry?.partNo || "").trim().toUpperCase();
                 if (!fastBrandByCanonical.has(cKey)) {
                     fastBrandByCanonical.set(cKey, {
                         brand: entry?.brand || "OTHER BRAND",
                         desc: entry?.desc || "",
-                        typeBrand: normalizeOriginType(entry?.typeBrand)
+                        typeBrand: normalizeOriginType(entry?.typeBrand),
+                        partNo
                     });
+                } else if (partNo && !fastBrandByCanonical.get(cKey).partNo) {
+                    fastBrandByCanonical.get(cKey).partNo = partNo;
                 }
+                if (partNo) addPartNoMapping(partNo, normalizeCode(k));
             });
 
             fastSohByCanonical = new Map();
@@ -5152,6 +5174,12 @@
                 const entry = dbSoh[i];
                 const mKey = canonicalMaterialKey(entry.material);
                 if (!mKey) continue;
+                const partNo = String(entry.partNo || "").trim().toUpperCase();
+                if (partNo) {
+                    addPartNoMapping(partNo, normalizeCode(entry.material));
+                    const bRec = fastBrandByCanonical.get(mKey);
+                    if (bRec && !bRec.partNo) bRec.partNo = partNo;
+                }
                 const site = normalizeSiteName(entry.site);
                 const qty = parseUnrestrictedQty(entry.qty);
                 let rec = fastSohByCanonical.get(mKey);
@@ -5227,6 +5255,8 @@
                     const brandRec = fastBrandByCanonical.get(cKey);
                     const brand = brandRec?.brand || dbBrand[norm] || "OTHER BRAND";
                     const desc = brandRec?.desc || row.desc || "Mining Sparepart / Component";
+                    const partNo = brandRec?.partNo || "";
+                    const partNoKey = normalizePartNoKey(partNo);
                     const sohRec = fastSohByCanonical.get(cKey);
                     let qty = 0;
                     if (sohRec) {
@@ -5241,8 +5271,9 @@
                         rowNum: rIdx + 1,
                         brand,
                         desc,
+                        partNo,
                         qty,
-                        searchBlob: `${norm} ${brand} ${desc}`.toUpperCase()
+                        searchBlob: `${norm} ${partNo} ${partNoKey} ${brand} ${desc}`.toUpperCase()
                     });
                 }
             }
@@ -5759,13 +5790,14 @@ ${topBrandLines}
             if (!listEl) return;
 
             const q = String(query || "").trim().toUpperCase();
+            const qClean = normalizePartNoKey(q);
             const topItems = [];
             let totalMatches = 0;
 
             for (let i = 0; i < fastPickerCatalog.length; i++) {
                 const it = fastPickerCatalog[i];
                 if (onlyReady && it.qty <= 0) continue;
-                if (q && !it.searchBlob.includes(q)) continue;
+                if (q && !it.searchBlob.includes(q) && (!qClean || !it.searchBlob.includes(qClean))) continue;
                 totalMatches++;
                 if (topItems.length < 80) topItems.push(it);
             }
@@ -5775,15 +5807,16 @@ ${topBrandLines}
             }
 
             if (topItems.length === 0) {
-                listEl.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">Tidak ada kode material yang cocok di Sheet INTERCHANGE.</div>`;
+                listEl.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">Tidak ada kode material / part number yang cocok di Sheet INTERCHANGE.</div>`;
                 return;
             }
 
             listEl.innerHTML = topItems.map(it => `
                 <button type="button" onclick="selectFromInterchangePicker('${it.code}')" class="w-full text-left px-3 py-2 hover:bg-slate-800/80 transition flex items-center justify-between gap-2">
                     <div class="min-w-0">
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
                             <span class="font-mono font-bold text-xs text-white">${it.code}</span>
+                            ${it.partNo ? `<span class="px-1.5 py-0.2 rounded bg-cyan-500/15 text-cyan-300 font-mono text-[10px]">P/N: ${it.partNo}</span>` : ''}
                             <span class="px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-300 font-mono text-[10px]">Baris #${it.rowNum} • Slot #${it.slot}</span>
                             <span class="text-[10px] font-bold text-cyan-400 truncate">${it.brand}</span>
                         </div>
@@ -5815,15 +5848,29 @@ ${topBrandLines}
             }
         }
 
-        // Handler Interaktif Real-Time saat pengguna mengetik / paste Code Material di kotak pencarian
+        function resolveInputToMaterialCodes(rawVal) {
+            const norm = normalizeCode(rawVal);
+            if (norm && findInterchangeGroupByCode(norm)) {
+                return [norm];
+            }
+            const pKey = normalizePartNoKey(rawVal);
+            if (!pKey) return [];
+            const exact = fastMatByPartNoKey.get(pKey) || [];
+            const inInterchange = exact.filter(m => findInterchangeGroupByCode(m));
+            if (inInterchange.length > 0) return inInterchange;
+            return exact;
+        }
+
+        // Handler Interaktif Real-Time saat pengguna mengetik / paste Code Material atau Part Number
         function handleLiveInterchangeInput(rawVal) {
             filterInterchangePicker('materialInput', rawVal);
             const cleaned = normalizeCode(rawVal);
             if (!cleaned) return;
             const toVal = normalizeCode(document.getElementById('materialToInput')?.value);
-            if (!toVal && findInterchangeGroupByCode(cleaned)) {
+            const resolved = resolveInputToMaterialCodes(rawVal);
+            if (!toVal && resolved.length > 0 && findInterchangeGroupByCode(resolved[0])) {
                 document.getElementById('batchResultSection')?.classList.add('hidden');
-                executeSearch(cleaned, true);
+                executeSearch(resolved[0], true);
             }
         }
 
@@ -6131,25 +6178,36 @@ ${topBrandLines}
         }
 
         function executeSearch(rawCode, isSilentLive = false) {
-            const code = normalizeCode(rawCode || document.getElementById('materialInput').value);
+            const rawStr = String(rawCode || document.getElementById('materialInput').value || "").trim();
+            const code = normalizeCode(rawStr);
             if (!code) {
                 if (!isSilentLive) {
-                    showToast("Input Kosong", "Masukkan 10-digit Code Material dari Sheet INTERCHANGE terlebih dahulu.", "warning");
+                    showToast("Input Kosong", "Masukkan Code Material atau Part Number terlebih dahulu.", "warning");
                 }
                 return;
             }
 
-            const analysis = analyzeMaterial(code);
+            let targetCode = code;
+            let analysis = analyzeMaterial(targetCode);
+            if (!analysis) {
+                const resolved = resolveInputToMaterialCodes(rawStr);
+                const interchangeHit = resolved.find(m => findInterchangeGroupByCode(m));
+                if (interchangeHit) {
+                    targetCode = interchangeHit;
+                    analysis = analyzeMaterial(targetCode);
+                }
+            }
+
             if (!analysis) {
                 if (!isSilentLive) {
-                    showToast("Material Tidak Ditemukan", `Kode "${code}" tidak terdaftar pada kolom INTERCHANGE 1 s/d INTERCHANGE 20.`, "error");
+                    showToast("Material / Part Number Tidak Ditemukan", `Kode atau Part Number "${rawStr}" tidak terdaftar pada kolom INTERCHANGE 1 s/d INTERCHANGE 20.`, "error");
                 }
                 return;
             }
 
             hideToast();
             selectedSingleFilterCode = null;
-            currentAggregatedCodes = [code];
+            currentAggregatedCodes = [targetCode];
             currentAnalysis = analysis;
             renderDashboard(analysis);
             generateWhatsAppShareText();
@@ -6877,14 +6935,17 @@ ${topBrandLines}
                         qtyColIdx = 11;
                     }
 
+                    let sohPartNoIdx = headers.findIndex(h => h.includes("MFR PART") || h.includes("PART NO") || h.includes("PART NUMBER") || h === "MPN");
+
                     for (let r = headerRowIdx + 1; r < matrix.length; r++) {
                         const rowArr = matrix[r];
                         const mat = normalizeCode(rowArr[matIdx]);
                         const rawSite = rowArr[siteIdx];
                         const site = normalizeSiteName(rawSite);
                         const qty = parseUnrestrictedQty(rowArr[qtyColIdx]);
+                        const partNo = sohPartNoIdx !== -1 ? String(rowArr[sohPartNoIdx] || "").trim().toUpperCase() : "";
                         if (mat && (site || qty > 0)) {
-                            loadedSoh.push({ material: mat, site: site || "UNASSIGNED", qty: qty });
+                            loadedSoh.push({ material: mat, site: site || "UNASSIGNED", qty: qty, partNo: partNo });
                         }
                     }
                 } else if (kind === "BRAND") {
@@ -6903,6 +6964,9 @@ ${topBrandLines}
                     let descIdx = headers.findIndex(h => h.includes("DESC") || h.includes("MAKTX"));
                     if (descIdx === -1) descIdx = 1;
 
+                    let partNoIdx = headers.findIndex(h => h.includes("PART NO") || h.includes("PART NUMBER") || h.includes("MFR PART") || h === "MPN");
+                    if (partNoIdx === -1) partNoIdx = 2;
+
                     let brandIdx = headers.findIndex(h => h === "BRAND" || h === "BRAND TYPE" || h === "MEREK" || h === "OEM");
                     if (brandIdx === -1) brandIdx = headers.findIndex(h => h.includes("BRAND") && !h.includes("TYPE BRAND"));
                     if (brandIdx === -1) brandIdx = 6;
@@ -6914,13 +6978,15 @@ ${topBrandLines}
                         const rowArr = matrix[r];
                         const mat = normalizeCode(rowArr[matIdx]);
                         const desc = String(rowArr[descIdx] || "").trim();
+                        const partNo = String(rowArr[partNoIdx] || "").trim().toUpperCase();
                         const brand = String(rowArr[brandIdx] || "").trim().toUpperCase();
                         const typeBrand = normalizeOriginType(rowArr[typeBrandIdx]);
                         if (mat) {
                             loadedBrandCatalog[mat] = {
                                 brand: brand || "OTHER BRAND",
                                 desc: desc || "Material Part",
-                                typeBrand: typeBrand
+                                typeBrand: typeBrand,
+                                partNo: partNo
                             };
                         }
                     }
@@ -7139,9 +7205,9 @@ ${topBrandLines}
         async function hydrateFromIndexedDbFirst() {
             const folderId = getActiveDriveFolderId();
             const [cInt, cSoh, cBrand] = await Promise.all([
-                idbGet(`role_${folderId}_interchange`),
-                idbGet(`role_${folderId}_soh`),
-                idbGet(`role_${folderId}_brand`)
+                idbGet(`role_v2_${folderId}_interchange`),
+                idbGet(`role_v2_${folderId}_soh`),
+                idbGet(`role_v2_${folderId}_brand`)
             ]);
             if (cInt?.data || cSoh?.data || cBrand?.data) {
                 applyLoadedDatasets(cInt?.data || null, cSoh?.data || null, cBrand?.data || null);
@@ -7188,7 +7254,7 @@ ${topBrandLines}
                     const fileMeta = manifest.roles?.[roleKey];
                     if (!fileMeta) return;
 
-                    const cacheKey = `role_${folderId}_${roleKey}`;
+                    const cacheKey = `role_v2_${folderId}_${roleKey}`;
                     const cached = await idbGet(cacheKey);
 
                     if (!forceFresh && cached && cached.id === fileMeta.id && cached.modifiedTime === fileMeta.modifiedTime) {
