@@ -191,6 +191,10 @@
         html.light .text-sky-300 {
             color: #0369a1 !important;
         }
+        html.light .text-rose-400,
+        html.light .text-rose-300 {
+            color: #be123c !important;
+        }
         html.light #sapSelectionBarForm {
             background-color: #e2e8f0 !important;
             border-color: #94a3b8 !important;
@@ -763,10 +767,13 @@
                         <span id="popRecordedBadge" class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono text-[11px] font-bold">
                             0 SKU Terekam
                         </span>
+                        <span id="popExportTimestampBadge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono text-[11px] font-bold">
+                            Snapshot
+                        </span>
                     </div>
                     <p class="text-xs text-slate-400 mt-0.5">Rekap otomatis seluruh populasi SKU yang terekam dari <span class="text-emerald-300 font-semibold">MB52 All Site</span> vs <span class="text-amber-300 font-semibold">Interchange</span> berdasarkan <span class="text-cyan-300 font-semibold">Brand / Merk</span> serta pemilahan <span class="text-rose-300 font-semibold">CHINA</span> &amp; <span class="text-sky-300 font-semibold">NON CHINA</span>.</p>
                 </div>
-                <div class="flex items-center gap-1.5 bg-mining-950/90 border border-slate-700/80 p-1 rounded-xl text-xs shrink-0">
+                <div id="popFilterGroup" class="flex items-center gap-1.5 bg-mining-950/90 border border-slate-700/80 p-1 rounded-xl text-xs shrink-0">
                     <button type="button" id="popFilterAll" onclick="setPopulationOriginFilter('ALL')" class="px-3 py-1.5 rounded-lg font-bold bg-amber-500 text-slate-950 transition">Semua</button>
                     <button type="button" id="popFilterChina" onclick="setPopulationOriginFilter('CHINA')" class="px-3 py-1.5 rounded-lg font-semibold text-slate-300 hover:text-white transition">CHINA</button>
                     <button type="button" id="popFilterNonChina" onclick="setPopulationOriginFilter('NON CHINA')" class="px-3 py-1.5 rounded-lg font-semibold text-slate-300 hover:text-white transition">NON CHINA</button>
@@ -806,13 +813,16 @@
                 </div>
 
                 <div class="bg-mining-950/80 border border-rose-500/25 rounded-xl p-4 space-y-1.5">
-                    <div class="flex items-center justify-between text-[11px] uppercase tracking-wider text-rose-300 font-semibold">
+                    <div class="flex items-center justify-between text-[11px] uppercase tracking-wider text-rose-300 font-bold">
                         <span>Klasifikasi CHINA</span>
-                        <span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 text-[10px] font-mono">ORIGIN</span>
+                        <span class="text-[10px] font-mono opacity-80">ORIGIN</span>
                     </div>
                     <div class="flex items-baseline gap-2">
                         <span id="popChinaMb52Skus" class="text-2xl sm:text-3xl font-extrabold font-mono text-white">0</span>
                         <span id="popChinaShare" class="text-[11px] text-rose-300 font-mono font-bold">0%</span>
+                    </div>
+                    <div class="w-full h-1.5 rounded-full bg-slate-800/60 overflow-hidden">
+                        <div id="popChinaBar" class="h-full bg-rose-500 rounded-full transition-all duration-500" style="width: 0%"></div>
                     </div>
                     <div class="text-[11px] font-mono text-slate-400 flex items-center justify-between pt-1 border-t border-slate-800/80">
                         <span id="popChinaIntSkus">Int: 0 SKU</span>
@@ -821,13 +831,16 @@
                 </div>
 
                 <div class="bg-mining-950/80 border border-sky-500/25 rounded-xl p-4 space-y-1.5">
-                    <div class="flex items-center justify-between text-[11px] uppercase tracking-wider text-sky-300 font-semibold">
+                    <div class="flex items-center justify-between text-[11px] uppercase tracking-wider text-sky-300 font-bold">
                         <span>Klasifikasi NON CHINA</span>
-                        <span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 text-[10px] font-mono">ORIGIN</span>
+                        <span class="text-[10px] font-mono opacity-80">ORIGIN</span>
                     </div>
                     <div class="flex items-baseline gap-2">
                         <span id="popNonChinaMb52Skus" class="text-2xl sm:text-3xl font-extrabold font-mono text-white">0</span>
                         <span id="popNonChinaShare" class="text-[11px] text-sky-300 font-mono font-bold">0%</span>
+                    </div>
+                    <div class="w-full h-1.5 rounded-full bg-slate-800/60 overflow-hidden">
+                        <div id="popNonChinaBar" class="h-full bg-sky-500 rounded-full transition-all duration-500" style="width: 0%"></div>
                     </div>
                     <div class="text-[11px] font-mono text-slate-400 flex items-center justify-between pt-1 border-t border-slate-800/80">
                         <span id="popNonChinaIntSkus">Int: 0 SKU</span>
@@ -843,8 +856,12 @@
                         <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300">Pemilahan CHINA vs NON CHINA</h4>
                         <span class="text-[10px] font-mono text-slate-400">Populasi SKU</span>
                     </div>
-                    <div class="relative h-60 flex-1">
+                    <div class="relative h-64 flex-1">
                         <canvas id="popOriginChart"></canvas>
+                        <div id="popOriginCenterStat" class="pointer-events-none absolute inset-x-0 top-0 bottom-11 flex flex-col items-center justify-center text-center">
+                            <span id="popOriginCenterVal" class="text-xl font-extrabold font-mono text-white leading-none">0</span>
+                            <span class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold mt-1">SKU MB52</span>
+                        </div>
                     </div>
                 </div>
 
@@ -5360,24 +5377,30 @@
                 const el = document.getElementById(id);
                 if (el) el.textContent = txt;
             };
+            const formatWhole = (n) => formatNumber(Math.round(Number(n) || 0));
 
             setTxt("popRecordedBadge", `${formatNumber(mb52SkusCount)} MB52 • ${formatNumber(intSkusCount)} Interchange (${matchRate}% Match)`);
             setTxt("popMb52Skus", formatNumber(mb52SkusCount));
             setTxt("popMb52Rows", `${formatNumber(dbSoh.length)} Baris SOH`);
-            setTxt("popMb52TotalQty", `${formatNumber(mb52TotalQty)} EA`);
+            setTxt("popMb52TotalQty", `${formatWhole(mb52TotalQty)} EA`);
             setTxt("popIntSkus", formatNumber(intSkusCount));
             setTxt("popIntGroups", `${formatNumber(dbInterchange.length)} Grup`);
             setTxt("popMatchRate", `${matchRate}% Match MB52`);
+            setTxt("popOriginCenterVal", formatNumber(mb52SkusCount));
 
             setTxt("popChinaMb52Skus", formatNumber(originStats["CHINA"].mb52Skus));
             setTxt("popChinaShare", `${chinaPct}%`);
             setTxt("popChinaIntSkus", `Int: ${formatNumber(originStats["CHINA"].intSkus)} SKU`);
-            setTxt("popChinaQty", `${formatNumber(originStats["CHINA"].mb52Qty)} EA`);
+            setTxt("popChinaQty", `${formatWhole(originStats["CHINA"].mb52Qty)} EA`);
+            const chinaBar = document.getElementById("popChinaBar");
+            if (chinaBar) chinaBar.style.width = `${Math.min(100, parseFloat(chinaPct) || 0)}%`;
 
             setTxt("popNonChinaMb52Skus", formatNumber(originStats["NON CHINA"].mb52Skus));
             setTxt("popNonChinaShare", `${nonChinaPct}%`);
             setTxt("popNonChinaIntSkus", `Int: ${formatNumber(originStats["NON CHINA"].intSkus)} SKU`);
-            setTxt("popNonChinaQty", `${formatNumber(originStats["NON CHINA"].mb52Qty)} EA`);
+            setTxt("popNonChinaQty", `${formatWhole(originStats["NON CHINA"].mb52Qty)} EA`);
+            const nonChinaBar = document.getElementById("popNonChinaBar");
+            if (nonChinaBar) nonChinaBar.style.width = `${Math.min(100, parseFloat(nonChinaPct) || 0)}%`;
 
             const filteredBrands = Array.from(brandMap.values())
                 .filter(b => activePopOriginFilter === "ALL" || b.origin === activePopOriginFilter)
@@ -5393,23 +5416,23 @@
                     listEl.innerHTML = filteredBrands.slice(0, 25).map((b, idx) => {
                         const originBadge =
                             b.origin === "CHINA"
-                                ? `<span class="shrink-0 whitespace-nowrap px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 text-[9px] font-bold">CHINA</span>`
+                                ? `<span class="shrink-0 whitespace-nowrap px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 text-[9px] font-bold leading-none">CHINA</span>`
                                 : b.origin === "NON CHINA"
-                                ? `<span class="shrink-0 whitespace-nowrap px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 text-[9px] font-bold">NON CHINA</span>`
-                                : `<span class="shrink-0 whitespace-nowrap px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 text-[9px]">UMUM</span>`;
+                                ? `<span class="shrink-0 whitespace-nowrap px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 text-[9px] font-bold leading-none">NON CHINA</span>`
+                                : `<span class="shrink-0 whitespace-nowrap px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 text-[9px] leading-none">UMUM</span>`;
                         return `
-                            <div class="bg-mining-900/90 border border-slate-800/90 rounded-lg px-2.5 py-2 flex items-center justify-between gap-2">
-                                <div class="min-w-0 flex-1">
-                                    <div class="flex items-center gap-1.5">
+                            <div class="bg-mining-900/90 border border-slate-800/90 rounded-lg px-2.5 py-2 space-y-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="flex items-center gap-1.5 min-w-0">
                                         <span class="text-[10px] font-mono text-slate-500 shrink-0">#${idx + 1}</span>
-                                        <span class="font-bold text-white truncate">${b.brand}</span>
-                                        ${originBadge}
+                                        <span class="font-bold text-white text-[11px] leading-normal">${b.brand}</span>
                                     </div>
-                                    <div class="text-[10px] font-mono text-slate-400 mt-0.5">
-                                        MB52: <span class="text-emerald-300 font-semibold">${formatNumber(b.mb52Skus)}</span> • Int: <span class="text-amber-300 font-semibold">${formatNumber(b.intSkus)}</span>
-                                    </div>
+                                    ${originBadge}
                                 </div>
-                                <span class="shrink-0 font-mono text-[10px] font-bold text-cyan-300">${formatNumber(b.mb52Qty)} EA</span>
+                                <div class="flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400">
+                                    <span>MB52: <strong class="text-emerald-300">${formatNumber(b.mb52Skus)}</strong> • Int: <strong class="text-amber-300">${formatNumber(b.intSkus)}</strong></span>
+                                    <span class="font-bold text-cyan-300 shrink-0">${formatWhole(b.mb52Qty)} EA</span>
+                                </div>
                             </div>
                         `;
                     }).join("");
@@ -5431,7 +5454,12 @@
                 popOriginChartInstance = new Chart(originCanvas.getContext("2d"), {
                     type: "doughnut",
                     data: {
-                        labels: ["CHINA (MB52)", "NON CHINA (MB52)", "CHINA (Interchange)", "NON CHINA (Interchange)"],
+                        labels: [
+                            `CHINA MB52 (${formatNumber(originStats["CHINA"].mb52Skus)})`,
+                            `NON CHINA MB52 (${formatNumber(originStats["NON CHINA"].mb52Skus)})`,
+                            `CHINA Int (${formatNumber(originStats["CHINA"].intSkus)})`,
+                            `NON CHINA Int (${formatNumber(originStats["NON CHINA"].intSkus)})`
+                        ],
                         datasets: [{
                             data: [
                                 originStats["CHINA"].mb52Skus,
@@ -5637,12 +5665,27 @@ ${topBrandLines}
             }
 
             const origHtml = btn ? btn.innerHTML : "";
+            const filterGroup = document.getElementById("popFilterGroup");
+            const stampBadge = document.getElementById("popExportTimestampBadge");
+            const brandsList = document.getElementById("popTopBrandsList");
             if (btn) {
                 btn.disabled = true;
                 btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Menangkap Gambar...`;
             }
 
             try {
+                if (filterGroup) filterGroup.classList.add("hidden");
+                if (stampBadge) {
+                    stampBadge.textContent = `Snapshot: ${new Date().toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}`;
+                    stampBadge.classList.remove("hidden");
+                }
+                if (brandsList) {
+                    brandsList.classList.remove("max-h-60", "overflow-y-auto");
+                    Array.from(brandsList.children).forEach((el, idx) => {
+                        if (idx >= 5) el.classList.add("hidden");
+                    });
+                }
+
                 const isLight = document.documentElement.classList.contains("light");
                 const canvas = await html2canvas(targetEl, {
                     scale: 2,
@@ -5670,6 +5713,12 @@ ${topBrandLines}
                 console.error("Copy image error:", err);
                 showToast("Gagal Salin Gambar", err.message || "Pastikan izin clipboard browser aktif.", "error");
             } finally {
+                if (filterGroup) filterGroup.classList.remove("hidden");
+                if (stampBadge) stampBadge.classList.add("hidden");
+                if (brandsList) {
+                    brandsList.classList.add("max-h-60", "overflow-y-auto");
+                    Array.from(brandsList.children).forEach((el) => el.classList.remove("hidden"));
+                }
                 if (btn) {
                     btn.disabled = false;
                     btn.innerHTML = origHtml;
