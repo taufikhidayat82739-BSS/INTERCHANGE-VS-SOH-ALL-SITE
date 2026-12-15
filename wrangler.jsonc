@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "interchange-vs-soh-all-site",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-15",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": true
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    }
+  },
+  "vars": {
+    "DRIVE_FOLDER_ID": "1xYzDOwKSs7AHPKBXYSWtCiXKNqzUu-XC"
+  }
+}

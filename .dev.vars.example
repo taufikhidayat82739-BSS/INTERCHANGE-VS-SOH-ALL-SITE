@@ -1,0 +1,11 @@
+# Option A (Recommended): Google Service Account JSON (single-line JSON string)
+# Share Google Drive folder 1xYzDOwKSs7AHPKBXYSWtCiXKNqzUu-XC with the service account's client_email
+GOOGLE_SERVICE_ACCOUNT_JSON=
+
+# Option B (Alternative): OAuth 2.0 Refresh Token
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GOOGLE_REFRESH_TOKEN=
+
+# Optional: Protect POST /api/drive/upload with a shared secret header (X-Sync-Key)
+SYNC_API_KEY=
