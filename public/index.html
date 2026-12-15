@@ -269,60 +269,63 @@
                 </div>
                 <div>
                     <div class="flex items-center gap-2">
-                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+                        <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-white">
                             MINING SUPPLY CHAIN <span class="text-amber-400">INTELLIGENCE</span>
                         </h1>
-                    <div class="mt-4 flex items-baseline gap-2">
-                        <span id="kpiTotalQty" class="text-3xl sm:text-4xl font-extrabold font-mono text-white">0</span>
-                        <span class="text-xs font-semibold text-slate-400">EA / PCS (UNRESTRICTED)</span>
+                        <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">v2.0</span>
                     </div>
-                    <p class="text-xs text-slate-400">Material Interchange (1-20) • SOH All Site Unrestricted • 10 Site Distribution</p>
+                    <p class="text-[11px] sm:text-xs text-slate-400">Material Interchange (1-20) • SOH All Site Unrestricted • 10 Site Distribution</p>
                 </div>
             </div>
 
-            <!-- Action Controls: Search Material & Upload Excel -->
-            <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto justify-end">
-                <!-- Theme Toggle: Mode Siang & Mode Malam -->
-                <div class="flex items-center bg-mining-800 border border-slate-700 rounded-lg p-0.5 text-xs shadow-sm" title="Pilih Tampilan Mode Siang / Malam">
-                    <button type="button" id="btnThemeLight" onclick="setThemeMode('light')" class="px-2.5 py-1 rounded-md font-semibold text-slate-400 hover:text-amber-500 transition flex items-center gap-1.5">
-                        <i class="fa-solid fa-sun text-amber-400"></i>
-                        <span>Siang</span>
-                    </button>
-                    <button type="button" id="btnThemeDark" onclick="setThemeMode('dark')" class="px-2.5 py-1 rounded-md font-bold bg-amber-500 text-slate-950 transition flex items-center gap-1.5 shadow-sm">
-                        <i class="fa-solid fa-moon"></i>
-                        <span>Malam</span>
-                    </button>
-                </div>
-
-                <!-- Quick Sample Selector -->
-                <div class="flex items-center bg-mining-800 border border-slate-700 rounded-lg px-2 py-1 text-xs">
-                    <span class="text-slate-400 mr-2"><i class="fa-solid fa-bolt text-amber-400"></i> Sampel 10-Digit:</span>
-                    <select id="sampleCodeSelect" onchange="selectSampleCode(this.value)" class="bg-transparent text-amber-300 font-mono font-semibold focus:outline-none cursor-pointer">
-                        <option value="3000000028" class="bg-mining-900">3000000028 (6 Interchange)</option>
-                        <option value="1000002816" class="bg-mining-900">1000002816 (4 Interchange)</option>
-                        <option value="1000051356" class="bg-mining-900">1000051356 (10 Interchange)</option>
-                    </select>
-                </div>
-
+            <!-- Action Controls: Compact Toolbar + Tools Dropdown -->
+            <div class="flex flex-wrap items-center gap-2.5 w-full lg:w-auto justify-end">
                 <!-- Google Drive Live Sync Status & Trigger -->
-                <button type="button" id="btnDriveSync" onclick="syncFromGoogleDrive(true)" class="flex items-center gap-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 px-3.5 py-2 rounded-lg text-xs font-semibold transition shadow-sm" title="Sinkronkan data terbaru langsung dari Google Drive">
+                <button type="button" id="btnDriveSync" onclick="syncFromGoogleDrive(true)" class="flex items-center gap-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 px-3 py-1.5 rounded-lg text-xs font-semibold transition shadow-sm" title="Sinkronkan data terbaru langsung dari Google Drive">
                     <i id="driveSyncIcon" class="fa-brands fa-google-drive text-emerald-400 text-sm"></i>
                     <span id="driveSyncLabel">Sync GDrive</span>
                     <span id="driveStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
                 </button>
 
-                <!-- Import Excel / CSV Button (Supports Multiple Files) -->
-                <label for="excelUpload" class="cursor-pointer flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 px-3.5 py-2 rounded-lg text-xs font-semibold transition shadow-sm" title="Pilih satu atau beberapa file .xlsx (Interchange, MB52, Brand Unit)">
-                    <i class="fa-solid fa-file-excel text-emerald-400 text-sm"></i>
-                    <span>Import Excel</span>
-                    <input type="file" id="excelUpload" accept=".xlsx, .xls, .csv" multiple class="hidden" onchange="handleFileUpload(event)">
-                </label>
+                <!-- Compact Data & Tools Dropdown -->
+                <div class="relative">
+                    <button type="button" onclick="document.getElementById('headerToolsMenu').classList.toggle('hidden')" class="flex items-center gap-2 bg-mining-800 hover:bg-slate-700 text-slate-200 border border-slate-600 px-3 py-1.5 rounded-lg text-xs font-semibold transition shadow-sm">
+                        <i class="fa-solid fa-sliders text-amber-400"></i>
+                        <span>Data &amp; Tools</span>
+                        <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
+                    </button>
+                    <div id="headerToolsMenu" class="hidden absolute right-0 mt-2 w-72 bg-mining-900 border border-slate-700 rounded-xl shadow-2xl p-3 space-y-2.5 z-50">
+                        <div>
+                            <label class="block text-[10px] uppercase tracking-wider text-slate-400 font-bold mb-1">Sampel Cepat 10-Digit</label>
+                            <select id="sampleCodeSelect" onchange="selectSampleCode(this.value); document.getElementById('headerToolsMenu').classList.add('hidden')" class="w-full bg-mining-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-amber-300 font-mono font-semibold focus:outline-none cursor-pointer">
+                                <option value="3000000028">3000000028 (6 Interchange)</option>
+                                <option value="1000002816">1000002816 (4 Interchange)</option>
+                                <option value="1000051356">1000051356 (10 Interchange)</option>
+                            </select>
+                        </div>
+                        <label for="excelUpload" class="cursor-pointer w-full flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 px-3 py-2 rounded-lg text-xs font-semibold transition">
+                            <i class="fa-solid fa-file-excel text-emerald-400 text-sm"></i>
+                            <span>Import Excel Manual (.xlsx/.csv)</span>
+                            <input type="file" id="excelUpload" accept=".xlsx, .xls, .csv" multiple class="hidden" onchange="handleFileUpload(event); document.getElementById('headerToolsMenu').classList.add('hidden')">
+                        </label>
+                        <button type="button" onclick="toggleModal('gsheetModal'); document.getElementById('headerToolsMenu').classList.add('hidden')" class="w-full flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-slate-950 px-3 py-2 rounded-lg text-xs font-bold transition">
+                            <i class="fa-solid fa-database"></i>
+                            <span>Sumber Data &amp; Folder GDrive</span>
+                        </button>
+                    </div>
+                </div>
 
-                <!-- Sync GDrive Modal Trigger -->
-                <button onclick="toggleModal('gsheetModal')" class="flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-slate-950 px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-md shadow-amber-500/10">
-                    <i class="fa-solid fa-database"></i>
-                    <span>Sumber Data GDrive</span>
-                </button>
+                <!-- Theme Toggle: Mode Siang & Mode Malam -->
+                <div class="flex items-center bg-mining-800 border border-slate-700 rounded-lg p-0.5 text-xs shadow-sm" title="Pilih Tampilan Mode Siang / Malam">
+                    <button type="button" id="btnThemeLight" onclick="setThemeMode('light')" class="px-2 py-1 rounded-md font-semibold text-slate-400 hover:text-amber-500 transition flex items-center gap-1">
+                        <i class="fa-solid fa-sun text-amber-400"></i>
+                        <span class="hidden sm:inline">Siang</span>
+                    </button>
+                    <button type="button" id="btnThemeDark" onclick="setThemeMode('dark')" class="px-2 py-1 rounded-md font-bold bg-amber-500 text-slate-950 transition flex items-center gap-1 shadow-sm">
+                        <i class="fa-solid fa-moon"></i>
+                        <span class="hidden sm:inline">Malam</span>
+                    </button>
+                </div>
             </div>
         </div>
     </header>
@@ -586,8 +589,8 @@
                 <table class="w-full text-left border-collapse whitespace-nowrap">
                     <thead>
                         <tr class="border-b border-slate-800 text-[10px] uppercase text-slate-300 bg-mining-950 sticky top-0 z-10">
-                            <th class="py-2.5 px-2.5">No</th>
-                            <th class="py-2.5 px-3">Code Material</th>
+                            <th class="py-2.5 px-2.5 sticky left-0 z-20 bg-mining-950">No</th>
+                            <th class="py-2.5 px-3 sticky left-8 z-20 bg-mining-950 border-r border-slate-800">Code Material</th>
                             <th class="py-2.5 px-2.5 text-center">Jml Int</th>
                             <th class="py-2.5 px-2.5 text-center">Brand</th>
                             <th class="py-2.5 px-3">Daftar Brand</th>
@@ -4920,37 +4923,146 @@
             return isNaN(parsed) ? 0 : parsed;
         }
 
+        let fastBrandByCanonical = new Map();
+        let fastSohByCanonical = new Map();
+        let fastInterchangeByCanonical = new Map();
+        let fastPickerCatalog = [];
+
+        function rebuildFastIndexes() {
+            fastBrandByCanonical = new Map();
+            Object.keys(dbBrandCatalog).forEach(k => {
+                const cKey = canonicalMaterialKey(k);
+                if (!cKey) return;
+                const entry = dbBrandCatalog[k];
+                if (!fastBrandByCanonical.has(cKey)) {
+                    fastBrandByCanonical.set(cKey, {
+                        brand: entry?.brand || "OTHER BRAND",
+                        desc: entry?.desc || ""
+                    });
+                }
+            });
+
+            fastSohByCanonical = new Map();
+            for (let i = 0; i < dbSoh.length; i++) {
+                const entry = dbSoh[i];
+                const mKey = canonicalMaterialKey(entry.material);
+                if (!mKey) continue;
+                const site = normalizeSiteName(entry.site);
+                const qty = parseUnrestrictedQty(entry.qty);
+                let rec = fastSohByCanonical.get(mKey);
+                if (!rec) {
+                    rec = { total: 0, rows: 0, sites: {} };
+                    fastSohByCanonical.set(mKey, rec);
+                }
+                rec.rows += 1;
+                rec.total += qty;
+                if (site && TARGET_SITES.includes(site)) {
+                    rec.sites[site] = (rec.sites[site] || 0) + qty;
+                }
+            }
+
+            fastInterchangeByCanonical = new Map();
+            const mergedGroups = new Map();
+            for (let r = 0; r < dbInterchange.length; r++) {
+                const row = dbInterchange[r];
+                const rowCodes = (row.codes || []).map(c => normalizeCode(c)).filter(Boolean);
+                const rowKeys = rowCodes.map(c => canonicalMaterialKey(c)).filter(Boolean);
+                const masterKey = canonicalMaterialKey(row.master);
+                if (masterKey && !rowKeys.includes(masterKey)) rowKeys.push(masterKey);
+
+                let existingGroup = null;
+                for (let j = 0; j < rowKeys.length; j++) {
+                    if (mergedGroups.has(rowKeys[j])) {
+                        existingGroup = mergedGroups.get(rowKeys[j]);
+                        break;
+                    }
+                }
+                if (!existingGroup) {
+                    existingGroup = {
+                        master: row.master || rowCodes[0] || "",
+                        desc: row.desc || "",
+                        codes: [],
+                        seenKeys: new Set()
+                    };
+                }
+                if (!existingGroup.desc && row.desc) existingGroup.desc = row.desc;
+                for (let j = 0; j < rowCodes.length; j++) {
+                    const c = rowCodes[j];
+                    const ck = canonicalMaterialKey(c);
+                    if (ck && !existingGroup.seenKeys.has(ck)) {
+                        existingGroup.seenKeys.add(ck);
+                        existingGroup.codes.push(c);
+                    }
+                    if (ck) mergedGroups.set(ck, existingGroup);
+                }
+                if (masterKey) mergedGroups.set(masterKey, existingGroup);
+            }
+            mergedGroups.forEach((grp, key) => {
+                const padded = grp.codes.slice(0, 20);
+                while (padded.length < 20) padded.push("");
+                fastInterchangeByCanonical.set(key, {
+                    row: {
+                        master: grp.master,
+                        desc: grp.desc,
+                        codes: padded
+                    }
+                });
+            });
+
+            fastPickerCatalog = [];
+            const seenCatalog = new Set();
+            for (let rIdx = 0; rIdx < dbInterchange.length; rIdx++) {
+                const row = dbInterchange[rIdx];
+                const codes = row.codes || [];
+                for (let cIdx = 0; cIdx < codes.length; cIdx++) {
+                    const norm = normalizeCode(codes[cIdx]);
+                    if (!norm || seenCatalog.has(norm)) continue;
+                    seenCatalog.add(norm);
+                    const cKey = canonicalMaterialKey(norm);
+                    const brandRec = fastBrandByCanonical.get(cKey);
+                    const brand = brandRec?.brand || dbBrand[norm] || "OTHER BRAND";
+                    const desc = brandRec?.desc || row.desc || "Mining Sparepart / Component";
+                    const sohRec = fastSohByCanonical.get(cKey);
+                    let qty = 0;
+                    if (sohRec) {
+                        for (let s = 0; s < TARGET_SITES.length; s++) {
+                            qty += sohRec.sites[TARGET_SITES[s]] || 0;
+                        }
+                        if (qty === 0) qty = sohRec.total;
+                    }
+                    fastPickerCatalog.push({
+                        code: norm,
+                        slot: cIdx + 1,
+                        rowNum: rIdx + 1,
+                        brand,
+                        desc,
+                        qty,
+                        searchBlob: `${norm} ${brand} ${desc}`.toUpperCase()
+                    });
+                }
+            }
+        }
+
         function getBrandByMaterial(code) {
             const norm = normalizeCode(code);
             if (!norm) return "OTHER BRAND";
             if (dbBrand[norm]) return dbBrand[norm];
             const cKey = canonicalMaterialKey(norm);
-            for (const k of Object.keys(dbBrand)) {
-                if (canonicalMaterialKey(k) === cKey) return dbBrand[k];
-            }
-            return "OTHER BRAND";
+            return fastBrandByCanonical.get(cKey)?.brand || "OTHER BRAND";
         }
 
         function getDescByMaterial(code, fallbackDesc = "") {
             const norm = normalizeCode(code);
             if (dbBrandCatalog[norm]?.desc) return dbBrandCatalog[norm].desc;
             const cKey = canonicalMaterialKey(norm);
-            for (const k of Object.keys(dbBrandCatalog)) {
-                if (canonicalMaterialKey(k) === cKey && dbBrandCatalog[k].desc) {
-                    return dbBrandCatalog[k].desc;
-                }
-            }
-            return fallbackDesc || "Mining Sparepart / Component";
+            return fastBrandByCanonical.get(cKey)?.desc || fallbackDesc || "Mining Sparepart / Component";
         }
 
         function getAllInterchangeCodesSet() {
             const set = new Set();
-            dbInterchange.forEach(row => {
-                (row.codes || []).forEach(c => {
-                    const norm = normalizeCode(c);
-                    if (norm) set.add(norm);
-                });
-            });
+            for (let i = 0; i < fastPickerCatalog.length; i++) {
+                set.add(fastPickerCatalog[i].code);
+            }
             return set;
         }
 
@@ -4958,40 +5070,7 @@
             const targetNorm = normalizeCode(code);
             const targetKey = canonicalMaterialKey(targetNorm);
             if (!targetKey) return null;
-
-            const mergedCodes = [];
-            const seenKeys = new Set();
-            let firstMatchedMaster = "";
-            let firstMatchedDesc = "";
-
-            dbInterchange.forEach(row => {
-                const rowCodes = (row.codes || []).map(c => normalizeCode(c)).filter(Boolean);
-                const isMatch = rowCodes.some(c => canonicalMaterialKey(c) === targetKey) ||
-                                canonicalMaterialKey(row.master) === targetKey;
-
-                if (isMatch) {
-                    if (!firstMatchedMaster) firstMatchedMaster = row.master || targetNorm;
-                    if (!firstMatchedDesc && row.desc) firstMatchedDesc = row.desc;
-                    rowCodes.forEach(c => {
-                        const ck = canonicalMaterialKey(c);
-                        if (ck && !seenKeys.has(ck)) {
-                            seenKeys.add(ck);
-                            mergedCodes.push(c);
-                        }
-                    });
-                }
-            });
-
-            if (mergedCodes.length === 0) return null;
-
-            while (mergedCodes.length < 20) mergedCodes.push("");
-            return {
-                row: {
-                    master: firstMatchedMaster || targetNorm,
-                    desc: firstMatchedDesc,
-                    codes: mergedCodes.slice(0, 20)
-                }
-            };
+            return fastInterchangeByCanonical.get(targetKey) || null;
         }
 
         // =========================================================================
@@ -5076,56 +5155,27 @@
             if (!listEl) return;
 
             const q = String(query || "").trim().toUpperCase();
+            const topItems = [];
+            let totalMatches = 0;
 
-            // Hitung stok per kode material dari SOH ALL SITE (VLOOKUP Material -> Unrestricted)
-            const stockByMat = {};
-            dbSoh.forEach(entry => {
-                const mKey = canonicalMaterialKey(entry.material);
-                const s = normalizeSiteName(entry.site);
-                if (mKey && (!s || TARGET_SITES.includes(s))) {
-                    stockByMat[mKey] = (stockByMat[mKey] || 0) + parseUnrestrictedQty(entry.qty);
-                }
-            });
-
-            const items = [];
-            const seen = new Set();
-            dbInterchange.forEach((row, rIdx) => {
-                (row.codes || []).forEach((c, cIdx) => {
-                    const norm = normalizeCode(c);
-                    if (!norm || seen.has(norm)) return;
-                    seen.add(norm);
-
-                    const brand = getBrandByMaterial(norm);
-                    const desc = getDescByMaterial(norm, row.desc);
-                    const qty = stockByMat[canonicalMaterialKey(norm)] || 0;
-
-                    if (onlyReady && qty <= 0) return;
-
-                    if (q && !norm.includes(q) && !brand.toUpperCase().includes(q) && !desc.toUpperCase().includes(q)) {
-                        return;
-                    }
-
-                    items.push({
-                        code: norm,
-                        slot: cIdx + 1,
-                        rowNum: rIdx + 1,
-                        brand: brand,
-                        desc: desc,
-                        qty: qty
-                    });
-                });
-            });
-
-            if (countEl) {
-                countEl.textContent = `${formatNumber(items.length)} Item`;
+            for (let i = 0; i < fastPickerCatalog.length; i++) {
+                const it = fastPickerCatalog[i];
+                if (onlyReady && it.qty <= 0) continue;
+                if (q && !it.searchBlob.includes(q)) continue;
+                totalMatches++;
+                if (topItems.length < 80) topItems.push(it);
             }
 
-            if (items.length === 0) {
+            if (countEl) {
+                countEl.textContent = `${formatNumber(totalMatches)} Item`;
+            }
+
+            if (topItems.length === 0) {
                 listEl.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">Tidak ada kode material yang cocok di Sheet INTERCHANGE.</div>`;
                 return;
             }
 
-            listEl.innerHTML = items.slice(0, 80).map(it => `
+            listEl.innerHTML = topItems.map(it => `
                 <button type="button" onclick="selectFromInterchangePicker('${it.code}')" class="w-full text-left px-3 py-2 hover:bg-slate-800/80 transition flex items-center justify-between gap-2">
                     <div class="min-w-0">
                         <div class="flex items-center gap-2">
@@ -5418,22 +5468,19 @@
 
             let matchedSohRowsCount = 0;
 
-            dbSoh.forEach(entry => {
-                const mKey = canonicalMaterialKey(entry.material);
-                if (!activeCodeSet.has(mKey)) return;
-
-                const displayCode = canonicalToDisplayCode[mKey];
-                const rawSite = String(entry.site || "").trim();
-                const site = normalizeSiteName(rawSite);
-                const qty = parseUnrestrictedQty(entry.qty);
-
-                matchedSohRowsCount++;
-                perCodeTotalUnrestricted[displayCode] = (perCodeTotalUnrestricted[displayCode] || 0) + qty;
-
-                if (TARGET_SITES.includes(site)) {
-                    siteTotals[site] += qty;
-                    perCodeSiteQty[displayCode][site] += qty;
-                }
+            activeCodes.forEach(s => {
+                const mKey = canonicalMaterialKey(s.code);
+                const sohRec = fastSohByCanonical.get(mKey);
+                if (!sohRec) return;
+                matchedSohRowsCount += sohRec.rows;
+                perCodeTotalUnrestricted[s.code] = sohRec.total;
+                TARGET_SITES.forEach(site => {
+                    const q = sohRec.sites[site] || 0;
+                    if (q !== 0) {
+                        siteTotals[site] += q;
+                        perCodeSiteQty[s.code][site] += q;
+                    }
+                });
             });
 
             const itemDetails = activeCodes.map(item => {
@@ -6284,6 +6331,7 @@
                 });
             }
 
+            rebuildFastIndexes();
             populateDatalist();
             renderInterchangePickerList("");
 
@@ -6478,6 +6526,19 @@
             return row("Interchange", roles.interchange) + row("SOH / MB52", roles.soh) + row("Brand Unit", roles.brand);
         }
 
+        async function hydrateFromIndexedDbFirst() {
+            const folderId = getActiveDriveFolderId();
+            const [cInt, cSoh, cBrand] = await Promise.all([
+                idbGet(`role_${folderId}_interchange`),
+                idbGet(`role_${folderId}_soh`),
+                idbGet(`role_${folderId}_brand`)
+            ]);
+            if (cInt?.data || cSoh?.data || cBrand?.data) {
+                applyLoadedDatasets(cInt?.data || null, cSoh?.data || null, cBrand?.data || null);
+                setDriveUiState("synced", "Cache Lokal", "", `Folder: ${folderId}`);
+            }
+        }
+
         async function syncFromGoogleDrive(forceFresh = false) {
             if (isSyncInFlight) return;
             isSyncInFlight = true;
@@ -6513,9 +6574,9 @@
                 let newBrand = null;
                 let downloadedCount = 0;
 
-                for (const roleKey of roleKeys) {
+                await Promise.all(roleKeys.map(async (roleKey) => {
                     const fileMeta = manifest.roles?.[roleKey];
-                    if (!fileMeta) continue;
+                    if (!fileMeta) return;
 
                     const cacheKey = `role_${folderId}_${roleKey}`;
                     const cached = await idbGet(cacheKey);
@@ -6524,7 +6585,7 @@
                         if (roleKey === "interchange") newInterchange = cached.data;
                         if (roleKey === "soh") newSoh = cached.data;
                         if (roleKey === "brand") newBrand = cached.data;
-                        continue;
+                        return;
                     }
 
                     const fileRes = await fetch(`/api/drive/file/${encodeURIComponent(fileMeta.id)}?folderId=${encodeURIComponent(folderId)}`);
@@ -6545,9 +6606,9 @@
                         newBrand = parsed.loadedBrandCatalog;
                         await idbSet(cacheKey, { id: fileMeta.id, modifiedTime: fileMeta.modifiedTime, data: newBrand });
                     }
-                }
+                }));
 
-                if (newInterchange || newSoh || newBrand) {
+                if (downloadedCount > 0 && (newInterchange || newSoh || newBrand)) {
                     applyLoadedDatasets(newInterchange, newSoh, newBrand);
                 }
 
@@ -6748,8 +6809,9 @@
             }
         });
 
-        document.addEventListener('DOMContentLoaded', () => {
-            // Inisialisasi Grid, Katalog & Pencarian Default
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Inisialisasi Indeks O(1), Grid, Katalog & Pencarian Instan
+            rebuildFastIndexes();
             buildSapSelectionGrid();
             populateDatalist();
             renderInterchangePickerList("");
@@ -6758,10 +6820,30 @@
             const matInp = document.getElementById('materialInput');
             if (matInp) matInp.value = defaultCode;
             executeSearch(defaultCode);
+
+            // Tutup menu Data & Tools saat klik di luar
+            document.addEventListener("click", (e) => {
+                const menu = document.getElementById("headerToolsMenu");
+                if (menu && !menu.classList.contains("hidden") && !menu.parentElement.contains(e.target)) {
+                    menu.classList.add("hidden");
+                }
+            });
+
+            // Hilangkan splash screen secara instan tanpa delay buatan
+            const loaderContainer = document.getElementById('global-loader');
+            const progressText = document.getElementById('loader-progress-text');
+            if (progressText) progressText.textContent = "100%";
+            if (loaderContainer) {
+                loaderContainer.classList.add('opacity-0');
+                setTimeout(() => loaderContainer.classList.add('hidden'), 150);
+            }
+
             const autoPref = localStorage.getItem("miningOpsAutoSync") !== "0";
             const autoChk = document.getElementById("autoSyncToggle");
             if (autoChk) autoChk.checked = autoPref;
             toggleAutoSync(autoPref);
+
+            await hydrateFromIndexedDbFirst();
             syncFromGoogleDrive(false);
 
             document.addEventListener("visibilitychange", () => {
@@ -6769,48 +6851,6 @@
                     syncFromGoogleDrive(false);
                 }
             });
-
-            // Animasi Progress & Real-Time Timer pada Splash Loading Screen
-            const timerText = document.getElementById('loader-timer');
-            const progressText = document.getElementById('loader-progress-text');
-            const loaderContainer = document.getElementById('global-loader');
-
-            let startTime = Date.now();
-            let isFinished = false;
-
-            const loadInterval = setInterval(() => {
-                if (isFinished) {
-                    clearInterval(loadInterval);
-                    return;
-                }
-                const elapsed = (Date.now() - startTime) / 1000;
-                if (timerText) timerText.textContent = `${elapsed.toFixed(1)}s`;
-            }, 100);
-
-            let currentProgress = 0;
-            const progressInterval = setInterval(() => {
-                currentProgress += Math.floor(Math.random() * 18) + 12;
-                if (currentProgress >= 100) {
-                    currentProgress = 100;
-                    isFinished = true;
-                    if (progressText) progressText.textContent = `100%`;
-
-                    const finalElapsed = (Date.now() - startTime) / 1000;
-                    if (timerText) timerText.textContent = `${finalElapsed.toFixed(1)}s`;
-
-                    clearInterval(progressInterval);
-                    clearInterval(loadInterval);
-
-                    setTimeout(() => {
-                        if (loaderContainer) {
-                            loaderContainer.classList.add('opacity-0');
-                            setTimeout(() => loaderContainer.classList.add('hidden'), 500);
-                        }
-                    }, 250);
-                } else {
-                    if (progressText) progressText.textContent = `${currentProgress}%`;
-                }
-            }, 220);
         });
     </script>
 </body>
