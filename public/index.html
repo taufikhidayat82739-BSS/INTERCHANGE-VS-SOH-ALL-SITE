@@ -868,6 +868,52 @@
             </div>
         </section>
 
+        <!-- DASHBOARD REVIEW & AUTO-SHARE GRUP WHATSAPP -->
+        <section id="whatsappShareSection" class="premium-glass bg-mining-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4 relative overflow-hidden">
+            <div class="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-emerald-400/0 via-emerald-400/80 to-emerald-400/0"></div>
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-800 pb-3.5">
+                <div>
+                    <h3 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+                        <i class="fa-brands fa-whatsapp text-emerald-400 text-xl"></i>
+                        Review Dashboard &amp; Auto-Share Grup WhatsApp
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Teks laporan otomatis ter-generate dari data terbaru (bisa langsung diedit, 1-klik Copy, atau kirim ke Grup WA).</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex items-center bg-mining-950/90 border border-slate-700/80 p-1 rounded-xl text-xs">
+                        <button type="button" id="waModeGlobalBtn" onclick="setWaShareMode('GLOBAL')" class="px-3 py-1.5 rounded-lg font-bold bg-emerald-500 text-slate-950 transition">Rekap Populasi</button>
+                        <button type="button" id="waModeMaterialBtn" onclick="setWaShareMode('MATERIAL')" class="px-3 py-1.5 rounded-lg font-semibold text-slate-300 hover:text-white transition">Material Aktif</button>
+                    </div>
+                    <button type="button" onclick="generateWhatsAppShareText()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5" title="Generate ulang teks terbaru">
+                        <i class="fa-solid fa-rotate text-amber-400"></i> Refresh Teks
+                    </button>
+                    <button type="button" onclick="copyWhatsAppReport()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 px-3.5 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 shadow-md shadow-amber-500/15">
+                        <i class="fa-regular fa-copy"></i> Copy Teks WA
+                    </button>
+                    <button type="button" onclick="openWhatsAppShare()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-emerald-600/20">
+                        <i class="fa-brands fa-whatsapp text-sm"></i> Share ke WA
+                    </button>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+                <div class="lg:col-span-9">
+                    <textarea id="waSharePreview" rows="9" class="w-full h-full min-h-[190px] bg-mining-950/90 border border-slate-700/80 rounded-xl p-3.5 text-xs font-mono text-slate-200 leading-relaxed focus:outline-none focus:border-emerald-500 resize-y" placeholder="Memuat ringkasan laporan WhatsApp..."></textarea>
+                </div>
+                <div class="lg:col-span-3 bg-mining-950/70 border border-slate-800 rounded-xl p-3.5 flex flex-col justify-between gap-3 text-xs">
+                    <div class="space-y-2">
+                        <p class="font-bold text-emerald-400 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                            <i class="fa-solid fa-circle-info"></i> Info Format WA
+                        </p>
+                        <p class="text-slate-400 leading-relaxed">Teks sudah memakai format tebal (<code class="text-amber-300">*teks*</code>) dan monospace (<code class="text-amber-300">```angka```</code>) agar rapi saat ditempel di Grup WhatsApp.</p>
+                    </div>
+                    <div class="pt-2 border-t border-slate-800/80 text-[11px] font-mono text-slate-400 space-y-1">
+                        <div>Mode: <span id="waActiveModeLabel" class="text-emerald-300 font-bold">Rekap Populasi</span></div>
+                        <div>Karakter: <span id="waCharCount" class="text-amber-300 font-bold">0</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- GRID INTERCHANGE 1 - 20 & BRAND BREAKDOWN -->
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
             
@@ -5073,6 +5119,8 @@
         let popOriginChartInstance = null;
         let popBrandChartInstance = null;
         let activePopOriginFilter = "ALL";
+        let activeWaShareMode = "GLOBAL";
+        let lastPopulationSnapshot = null;
 
         function normalizeOriginType(rawOrigin) {
             const val = String(rawOrigin || "").trim().toUpperCase();
@@ -5417,6 +5465,133 @@
                     }
                 });
             }
+
+            lastPopulationSnapshot = {
+                mb52SkusCount,
+                mb52RowsCount: dbSoh.length,
+                mb52TotalQty,
+                intSkusCount,
+                intGroupsCount: dbInterchange.length,
+                matchRate,
+                chinaPct,
+                nonChinaPct,
+                originStats,
+                topBrands: filteredBrands.slice(0, 5)
+            };
+            generateWhatsAppShareText();
+        }
+
+        function setWaShareMode(mode) {
+            activeWaShareMode = mode === "MATERIAL" ? "MATERIAL" : "GLOBAL";
+            const gBtn = document.getElementById("waModeGlobalBtn");
+            const mBtn = document.getElementById("waModeMaterialBtn");
+            const activeCls = "px-3 py-1.5 rounded-lg font-bold bg-emerald-500 text-slate-950 transition";
+            const idleCls = "px-3 py-1.5 rounded-lg font-semibold text-slate-300 hover:text-white transition";
+            if (gBtn) gBtn.className = activeWaShareMode === "GLOBAL" ? activeCls : idleCls;
+            if (mBtn) mBtn.className = activeWaShareMode === "MATERIAL" ? activeCls : idleCls;
+            generateWhatsAppShareText();
+        }
+
+        function generateWhatsAppShareText() {
+            const box = document.getElementById("waSharePreview");
+            const modeLbl = document.getElementById("waActiveModeLabel");
+            const charEl = document.getElementById("waCharCount");
+            if (!box) return;
+
+            const nowStr = new Date().toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+            const appUrl = window.location.origin + "/";
+            let text = "";
+
+            if (activeWaShareMode === "MATERIAL" && currentAnalysis) {
+                if (modeLbl) modeLbl.textContent = "Material Aktif";
+                const readySites = TARGET_SITES
+                    .map(s => ({ site: s, qty: currentAnalysis.siteTotals[s] || 0 }))
+                    .filter(x => x.qty > 0)
+                    .sort((a, b) => b.qty - a.qty);
+                const siteLines = readySites.length > 0
+                    ? readySites.map(x => `• ${x.site}: *${formatNumber(x.qty)} EA*`).join("\n")
+                    : "• _Belum ada stok ready di 10 site target_";
+                const brandsList = Object.keys(currentAnalysis.brandMap || {}).join(", ") || "-";
+
+                text =
+`*UPDATE STOCK INTERCHANGE & SOH ALL SITE*
+📅 ${nowStr}
+
+🔎 *Material Dicari:* \`${currentAnalysis.searchedCode}\`
+🏷️ *Brand Terkait:* ${brandsList}
+📦 *Sub Total Ready:* *${formatNumber(currentAnalysis.grandTotalQty)} EA*
+🔁 *Interchange:* ${currentAnalysis.readyCount} Ready / ${currentAnalysis.itemDetails.length} Item
+
+🏭 *Sebaran Ready Stock (10 Site):*
+${siteLines}
+
+🔗 Dashboard Live: ${appUrl}`;
+            } else {
+                if (modeLbl) modeLbl.textContent = "Rekap Populasi";
+                const snap = lastPopulationSnapshot || {
+                    mb52SkusCount: fastSohByCanonical.size,
+                    mb52RowsCount: dbSoh.length,
+                    mb52TotalQty: 0,
+                    intSkusCount: fastPickerCatalog.length,
+                    intGroupsCount: dbInterchange.length,
+                    matchRate: "0.0",
+                    chinaPct: "0.0",
+                    nonChinaPct: "0.0",
+                    originStats: {
+                        "CHINA": { mb52Skus: 0, mb52Qty: 0, intSkus: 0 },
+                        "NON CHINA": { mb52Skus: 0, mb52Qty: 0, intSkus: 0 }
+                    },
+                    topBrands: []
+                };
+                const topBrandLines = snap.topBrands.length > 0
+                    ? snap.topBrands.map((b, i) => `${i + 1}. *${b.brand}* (${b.origin}) — MB52: ${formatNumber(b.mb52Skus)} SKU | Int: ${formatNumber(b.intSkus)} SKU`).join("\n")
+                    : "• Data brand belum termuat";
+
+                text =
+`*REKAP POPULASI SKU MB52 vs INTERCHANGE*
+📅 Update: ${nowStr}
+
+📊 *Ringkasan Populasi Terekam:*
+• *MB52 All Site:* ${formatNumber(snap.mb52SkusCount)} SKU Unik (${formatNumber(snap.mb52RowsCount)} baris | *${formatNumber(snap.mb52TotalQty)} EA*)
+• *Data Interchange:* ${formatNumber(snap.intSkusCount)} SKU Unik (${formatNumber(snap.intGroupsCount)} grup | *${snap.matchRate}% Match MB52*)
+
+🌏 *Pemilahan CHINA vs NON CHINA:*
+• *CHINA:* ${formatNumber(snap.originStats["CHINA"].mb52Skus)} SKU MB52 (*${snap.chinaPct}%*) | Int: ${formatNumber(snap.originStats["CHINA"].intSkus)} SKU | ${formatNumber(snap.originStats["CHINA"].mb52Qty)} EA
+• *NON CHINA:* ${formatNumber(snap.originStats["NON CHINA"].mb52Skus)} SKU MB52 (*${snap.nonChinaPct}%*) | Int: ${formatNumber(snap.originStats["NON CHINA"].intSkus)} SKU | ${formatNumber(snap.originStats["NON CHINA"].mb52Qty)} EA
+
+🏆 *Top 5 Brand Terekam:*
+${topBrandLines}
+
+🔗 Dashboard Live: ${appUrl}`;
+            }
+
+            box.value = text;
+            if (charEl) charEl.textContent = formatNumber(text.length);
+        }
+
+        async function copyWhatsAppReport() {
+            const box = document.getElementById("waSharePreview");
+            if (!box || !box.value.trim()) return;
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(box.value);
+                } else {
+                    box.select();
+                    document.execCommand("copy");
+                }
+                showToast("Teks WA Tersalin", "Ringkasan laporan siap ditempel (Paste) ke Grup WhatsApp.", "success");
+            } catch (err) {
+                box.select();
+                document.execCommand("copy");
+                showToast("Teks WA Tersalin", "Ringkasan laporan siap ditempel (Paste) ke Grup WhatsApp.", "success");
+            }
+        }
+
+        function openWhatsAppShare() {
+            const box = document.getElementById("waSharePreview");
+            const text = box?.value?.trim() || "";
+            if (!text) return;
+            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
         }
 
         function getBrandByMaterial(code) {
@@ -5924,6 +6099,7 @@
             currentAggregatedCodes = [code];
             currentAnalysis = analysis;
             renderDashboard(analysis);
+            generateWhatsAppShareText();
         }
 
         function executeSapSelectionBar() {
